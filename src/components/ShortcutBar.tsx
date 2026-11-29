@@ -1,7 +1,7 @@
 import { BookOpen, Github, MoreHorizontal } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-type IntegratedToolId = 'daily' | 'checklist' | 'wuwu' | 'time' | 'text' | 'todo'
+type IntegratedToolId = 'daily' | 'checklist' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
 
 export type Shortcut = { label: string; short: string; href: string; icon?: string; menuName?: string; hidden?: boolean; pinned?: boolean }
 export const defaultShortcuts: Shortcut[] = [
@@ -30,7 +30,7 @@ export function shortcutEntries(links: Shortcut[]) {
     { id: 'daily', label: '饮 · 每日卡路里' }, { id: 'checklist', label: '清 · 清单打卡' }, { id: 'wuwu', label: '物 · 物品日均成本' },
     { id: 'time', label: '时 · 时间记录' },
     { id: 'todo', label: '待 · 待办看板' },
-    { id: 'text', label: '字 · 字间排版' }, { id: 'vocabulary', label: '词 · 英语词汇学习' },
+    { id: 'text', label: '字 · 字间排版' }, { id: 'thoughts', label: '思 · 思路与目标' }, { id: 'vocabulary', label: '词 · 英语词汇学习' },
     ...links.map(link => ({ id: link.href, label: `${link.short} · ${link.label}` })), { id: 'github', label: 'GitHub' },
   ]
 }
@@ -61,6 +61,7 @@ export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defa
   const primary = [
     ...(['daily', 'checklist', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '清', '物', '时', '待'][i]}</button> })),
     { id: 'text', node: <button type="button" className="icon-button shortcut-character" aria-label="字间排版" title="字间排版 · 模板随同步码同步" onClick={() => onOpenIntegratedTool('text')}>字</button> },
+    { id: 'thoughts', node: <button type="button" className="icon-button shortcut-character" aria-label="思路与目标" title="思路与目标" onClick={() => onOpenIntegratedTool('thoughts')}>思</button> },
     { id: 'vocabulary', node: <a className="icon-button shortcut-character vocabulary-shortcut" href="https://sange1022.github.io/english-vocabulary-study/" target="_blank" rel="noopener noreferrer" aria-label="词" title="英语词汇学习">词</a> },
     ...secondaryLinks.filter((link, index) => !link.hidden && (link.pinned ?? index < 4)).map(link => ({ id: link.href, node: <span className="desktop-shortcuts"><a className="icon-button shortcut-character" href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}>{link.icon === 'book' ? <BookOpen size={17} /> : link.short}</a></span> })),
     { id: 'github', node: <span className="desktop-shortcuts"><a className="icon-button" href="https://github.com/sange0613" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页" title="GitHub 主页"><Github size={17} /></a></span> },

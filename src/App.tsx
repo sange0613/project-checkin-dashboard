@@ -44,6 +44,7 @@ const integratedTools = [
   { id: 'time', label: '时', name: '时间记录', url: `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}` },
   { id: 'text', label: '字', name: '字间排版', url: 'https://sange0613.github.io/zijian-text-layout/records/?suite=1' },
   { id: 'todo', label: '待', name: '待办看板', url: 'https://sange0613.github.io/todolist/?suite=1' },
+  { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/' },
 ] as const
 
 type IntegratedToolId = typeof integratedTools[number]['id']
@@ -53,14 +54,16 @@ type IntegratedToolWorkspaceProps = {
   loadedToolIds: IntegratedToolId[]
   dataRevision: number
   syncMessage: string
+  syncCode: string
   syncControls?: ReactNode
   onSelect: (toolId: IntegratedToolId) => void
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncMessage, syncControls, onSelect, onClose }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncMessage, syncCode, syncControls, onSelect, onClose }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
+  const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
   const standaloneJournal = useMemo(() => {
     try {
       const payload = document.getElementById('standalone-time-journal')?.textContent
@@ -71,6 +74,9 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   useEffect(() => {
     activeTabRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [activeToolId])
+  useEffect(() => {
+    thoughtsFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
+  }, [syncCode])
 
   return (
     <section className={`integrated-workspace${activeToolId === 'time' ? ' time-workspace' : ''}`} aria-label="综合工具">
@@ -110,6 +116,8 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
               className="integrated-frame"
               src={tool.url}
               srcDoc={tool.id === 'time' ? standaloneJournal : undefined}
+              ref={tool.id === 'thoughts' ? thoughtsFrameRef : undefined}
+              onLoad={tool.id === 'thoughts' ? (event) => event.currentTarget.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io') : undefined}
               title={tool.name}
               hidden={tool.id !== activeToolId}
             />
@@ -429,6 +437,7 @@ export default function App() {
           loadedToolIds={loadedToolIds}
           dataRevision={suiteSync.toolDataRevision}
           syncMessage={suiteSync.connectedCode ? syncSummary : '请连接原同步码，即可自动同步'}
+          syncCode={suiteSync.connectedCode}
           syncControls={!desktopLocalOnly ? <SuiteSyncPanel
             code={suiteSync.codeInput} connected={Boolean(suiteSync.connectedCode)}
             status={suiteSync.status} message={suiteSync.message} lastSyncedAt={suiteSync.lastSyncedAt} pendingCount={suiteSync.pendingCount}
