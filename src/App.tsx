@@ -64,6 +64,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
+  const [thoughtsExpanded, setThoughtsExpanded] = useState(false)
   const standaloneJournal = useMemo(() => {
     try {
       const payload = document.getElementById('standalone-time-journal')?.textContent
@@ -77,9 +78,23 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   useEffect(() => {
     thoughtsFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
   }, [syncCode])
+  useEffect(() => {
+    if (activeToolId !== 'thoughts') {
+      setThoughtsExpanded(false)
+      return
+    }
+    function expandThoughts(event: MessageEvent) {
+      if (event.origin === 'https://sange0613.github.io' && event.source === thoughtsFrameRef.current?.contentWindow &&
+        event.data?.type === 'thoughts-map-expanded' && typeof event.data.expanded === 'boolean') {
+        setThoughtsExpanded(event.data.expanded)
+      }
+    }
+    window.addEventListener('message', expandThoughts)
+    return () => window.removeEventListener('message', expandThoughts)
+  }, [activeToolId])
 
   return (
-    <section className={`integrated-workspace${activeToolId === 'time' ? ' time-workspace' : ''}`} aria-label="综合工具">
+    <section className={`integrated-workspace${activeToolId === 'time' ? ' time-workspace' : ''}${activeToolId === 'thoughts' && thoughtsExpanded ? ' thoughts-expanded' : ''}`} aria-label="综合工具">
       {activeToolId === 'text' ? <p className="integrated-template-sync" role="status">模板库 · {syncMessage}</p> : null}
       {activeToolId === 'todo' ? <div className="integrated-sync-settings">{syncControls}</div> : null}
       <header className="integrated-toolbar">
@@ -117,7 +132,10 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
               src={tool.url}
               srcDoc={tool.id === 'time' ? standaloneJournal : undefined}
               ref={tool.id === 'thoughts' ? thoughtsFrameRef : undefined}
-              onLoad={tool.id === 'thoughts' ? (event) => event.currentTarget.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io') : undefined}
+              onLoad={tool.id === 'thoughts' ? (event) => {
+                setThoughtsExpanded(false)
+                event.currentTarget.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
+              } : undefined}
               title={tool.name}
               hidden={tool.id !== activeToolId}
             />

@@ -55,6 +55,11 @@ body, .app-shell, button, input, .checkin-cell, .aggregate-cell { transition: co
 .integrated-frame-stack { height: calc(100vh - 154px); min-height: 620px; background: #fff; }
 .integrated-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
 .integrated-frame[hidden] { display: none; }
+html:has(.thoughts-expanded) { overflow: hidden; }
+.app-shell:has(> .thoughts-expanded) > :not(.thoughts-expanded) { visibility: hidden; }
+.integrated-workspace.thoughts-expanded { position: fixed; inset: 0; z-index: 1100; min-height: 0; }
+.thoughts-expanded .integrated-toolbar { display: none; }
+.thoughts-expanded .integrated-frame-stack { height: 100%; min-height: 0; }
 .goal-progress { padding: 11px 28px 10px; border-bottom: 1px solid #ecece7; }
 .goal-progress-copy { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 7px; color: #85857f; font-size: 10px; }
 .goal-progress-copy strong { color: #4f4f4b; font-size: 10px; font-variant-numeric: tabular-nums; }
