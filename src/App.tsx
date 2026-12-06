@@ -159,14 +159,18 @@ export default function App() {
   const [stageFilterRequest, setStageFilterRequest] = useState<{ filter: 'active' | 'dueSoon'; at: number }>()
   const [clock, setClock] = useState(() => Date.now())
   const [online, setOnline] = useState(navigator.onLine)
-  const [conflictCount, setConflictCount] = useState(() => readConflicts().length)
+  const [conflictCount, setConflictCount] = useState(0)
   useEffect(() => {
+    let active = true
     const timer = setInterval(() => setClock(Date.now()), 30_000)
     const connection = () => setOnline(navigator.onLine)
-    const conflicts = () => setConflictCount(readConflicts().length)
+    const conflicts = () => {
+      void readConflicts().then(entries => { if (active) setConflictCount(entries.length) }).catch(() => {})
+    }
+    conflicts()
     window.addEventListener('online', connection); window.addEventListener('offline', connection)
     window.addEventListener('recovery-updated', conflicts)
-    return () => { clearInterval(timer); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); window.removeEventListener('recovery-updated', conflicts) }
+    return () => { active = false; clearInterval(timer); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); window.removeEventListener('recovery-updated', conflicts) }
   }, [])
   const [transferMessage, setTransferMessage] = useState('')
   const [saveError, setSaveError] = useState('')
@@ -192,8 +196,13 @@ export default function App() {
   const anchor = new Date(state.anchorDate)
 
   useEffect(() => {
-    try { repository.save(state); setSaveError('') }
-    catch { setSaveError('本机保存失败，请先导出备份，再检查浏览器存储空间。') }
+    const save = () => {
+      try { repository.save(state); setSaveError('') }
+      catch { setSaveError('本机保存失败，请先导出备份，再检查浏览器存储空间。') }
+    }
+    save()
+    window.addEventListener('archive-storage-migrated', save)
+    return () => window.removeEventListener('archive-storage-migrated', save)
   }, [state])
   useEffect(() => { document.title = state.title }, [state.title])
   useEffect(() => { document.documentElement.dataset.theme = actualTheme }, [actualTheme])

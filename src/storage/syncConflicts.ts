@@ -1,15 +1,18 @@
 import { applySyncStateToAppState, createSyncStateFromAppState } from '../domain/cloudSync'
 import type { AppState, SyncState } from '../domain/types'
+import { accessLocalArchive } from './localArchive'
 
 const KEY = 'project-sync-conflicts-v1'
 const groups = ['projects', 'checkins', 'randomItems', 'randomResults', 'stageProjects'] as const
 type Entry = Record<string, unknown> | null
 export type SyncConflict = { id: string; at: number; group: typeof groups[number] | 'settings'; key: string; local: Entry; remote: Entry }
-export function readConflicts(): SyncConflict[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(value) ? value.filter(entry => entry && [...groups, 'settings'].includes(entry.group) && typeof entry.id === 'string' && typeof entry.key === 'string') : []
-  } catch { return [] }
+function isSyncConflict(value: unknown): value is SyncConflict {
+  const entry = value as Partial<SyncConflict> | null
+  return typeof entry?.id === 'string' && typeof entry.key === 'string' && typeof entry.at === 'number'
+    && entry.group !== undefined && [...groups, 'settings'].includes(entry.group)
+}
+export function readConflicts() {
+  return accessLocalArchive(KEY, 50, isSyncConflict)
 }
 function value(entry?: object): Entry {
   if (!entry) return null
@@ -35,19 +38,21 @@ export function findConflicts(base: SyncState, local: SyncState, remote: SyncSta
   }
   return found
 }
-export function recordConflicts(base: SyncState, local: SyncState, remote: SyncState) {
+export async function recordConflicts(base: SyncState, local: SyncState, remote: SyncState) {
   const found = findConflicts(base, local, remote)
   if (!found.length) return
-  const previous = readConflicts()
-  const all = [...found.filter(item => !previous.some(old => old.id === item.id)), ...previous].slice(0, 50)
   try {
-    localStorage.setItem(KEY, JSON.stringify(all))
+    await accessLocalArchive(KEY, 50, isSyncConflict, previous => [
+      ...found.filter(item => !previous.some(old => old.id === item.id)), ...previous,
+    ])
     window.dispatchEvent(new Event('recovery-updated'))
   } catch { window.dispatchEvent(new Event('recovery-storage-full')) }
 }
-export function dismissConflict(id: string) {
-  localStorage.setItem(KEY, JSON.stringify(readConflicts().filter(item => item.id !== id)))
-  window.dispatchEvent(new Event('recovery-updated'))
+export async function dismissConflict(id: string) {
+  try {
+    await accessLocalArchive(KEY, 50, isSyncConflict, entries => entries.filter(item => item.id !== id))
+    window.dispatchEvent(new Event('recovery-updated'))
+  } catch { window.dispatchEvent(new Event('recovery-storage-full')) }
 }
 export function resolveConflict(state: AppState, conflict: SyncConflict, side: 'local' | 'remote') {
   const sync = createSyncStateFromAppState(state)

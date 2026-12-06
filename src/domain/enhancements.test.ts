@@ -12,13 +12,14 @@ test('avoids recent random items and falls back when all were used', () => {
   expect(eligibleRandomItems(category, history, '2026-09-07', 0)).toHaveLength(3)
   expect(eligibleRandomItems({ ...category, items: category.items.slice(0, 1) }, history, '2026-09-07', 7)).toHaveLength(1)
 })
-test('stores ten recoverable snapshots without view-only duplicates', () => {
+test('stores ten recoverable snapshots without view-only duplicates', async () => {
   const initial = createInitialState()
-  for (let i = 0; i < 12; i++) saveRecovery({ ...initial, title: String(i) }, 'test')
-  expect(readRecovery()).toHaveLength(10)
-  saveRecovery({ ...initial, title: '11', view: 'week' }, 'test')
-  expect(readRecovery()).toHaveLength(10)
-  expect(readRecovery()[0].state.title).toBe('11')
+  for (let i = 0; i < 12; i++) await saveRecovery({ ...initial, title: String(i) }, 'test')
+  expect(await readRecovery()).toHaveLength(10)
+  await saveRecovery({ ...initial, title: '11', view: 'week' }, 'test')
+  const history = await readRecovery()
+  expect(history).toHaveLength(10)
+  expect(history[0].state.title).toBe('11')
 })
 test('independent preferences merge across devices including false values', () => {
   const initial = createInitialState()
