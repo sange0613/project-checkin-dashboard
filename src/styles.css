@@ -84,8 +84,6 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .icon-button { width: 32px; padding: 0; flex: 0 0 32px; }
 .top-actions a.icon-button { text-decoration: none; }
 .shortcut-character { font-size: 13px; font-weight: 700; }
-.shortcut-tiles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
-.shortcut-tiles > .icon-button { width: 44px; height: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 10px; }
 .new-project-button, .today-button, .ghost-button, .primary-button { padding: 0 11px; }
 .new-project-button { white-space: nowrap; flex: 0 0 auto; }
 .new-project-button, .primary-button { background: #242422; color: #fff; border-color: #242422; }

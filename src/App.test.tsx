@@ -222,7 +222,7 @@ test('opens the GitHub profile shortcut safely in a new tab', () => {
 
 test('places the synced tools first with daily at the front', () => {
   render(<App />)
-  const actions = document.querySelector('.shortcut-tiles')
+  const actions = document.querySelector('.top-actions')
   expect(actions).not.toBeNull()
   expect(Array.from(actions?.children ?? []).slice(0, 6).map((item) => item.getAttribute('aria-label')))
     .toEqual(['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板', '字间排版'])
@@ -243,7 +243,11 @@ test.each([
   ['词', 'https://sange1022.github.io/english-vocabulary-study/'],
 ])('opens the %s shortcut safely in a new tab', async (name, href) => {
   render(<App />)
-  const link = within(screen.getByRole('navigation', { name: '常用入口' })).getByRole('link', { name })
+  let link = screen.queryByRole('link', { name })
+  if (!link) {
+    await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
+    link = screen.getAllByRole('menuitem').find(item => item.getAttribute('href') === href) as HTMLAnchorElement
+  }
   expect(link).toHaveAttribute('href', href)
   expect(link).toHaveAttribute('target', '_blank')
   expect(link).toHaveAttribute('rel', 'noopener noreferrer')

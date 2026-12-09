@@ -1,0 +1,18 @@
+.launch-board { padding: 14px clamp(14px, 3vw, 36px) 18px; border-bottom: 1px solid #8883; }
+.launch-board > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.launch-board h2 { margin: 0; font-size: 15px; }
+.launch-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
+.launch-grid article { position: relative; min-width: 0; }
+.launch-card { display: grid; align-content: start; justify-items: start; gap: 5px; width: 100%; min-height: 114px; padding: 10px; background: var(--theme-page); color: inherit; border: 1px solid #8884; border-radius: 12px; text-align: left; text-decoration: none; cursor: pointer; }
+.launch-card:hover { border-color: #888; }
+.launch-card strong, .launch-card small { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.launch-card strong { font-size: 13px; }
+.launch-card small { font-size: 11px; opacity: .75; }
+.launch-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--theme-surface); border-radius: 9px; font-size: 18px; }
+.launch-remove { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; }
+.launch-manage { margin: 0 0 12px; }
+.launch-manage form { display: flex; flex-wrap: wrap; gap: 6px; }
+.launch-manage input { min-width: 0; max-width: 100%; padding: 6px; }
+.launch-manage button { min-height: 32px; }
+@media (max-width: 900px) { .launch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
