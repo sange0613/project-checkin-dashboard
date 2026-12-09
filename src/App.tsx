@@ -40,7 +40,6 @@ const desktopLocalOnly = import.meta.env.VITE_DESKTOP_LOCAL_ONLY === 'true'
 
 const integratedTools = [
   { id: 'daily', label: '饮', name: '每日卡路里', url: 'https://sange0613.github.io/daily-calorie-tracker/' },
-  { id: 'checklist', label: '清', name: '清单打卡', url: 'https://sange0613.github.io/qingdan-checklist/' },
   { id: 'wuwu', label: '物', name: '物品日均成本', url: 'https://sange0613.github.io/wuwu/' },
   { id: 'time', label: '时', name: '时间记录', url: `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}` },
   { id: 'text', label: '字', name: '字间排版', url: 'https://sange0613.github.io/zijian-text-layout/records/?suite=1' },

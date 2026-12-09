@@ -1,7 +1,7 @@
 import { BookOpen, Github, MoreHorizontal } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-type IntegratedToolId = 'daily' | 'checklist' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
+type IntegratedToolId = 'daily' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
 
 export type Shortcut = { label: string; short: string; href: string; icon?: string; menuName?: string; hidden?: boolean; pinned?: boolean }
 export const defaultShortcuts: Shortcut[] = [
@@ -27,7 +27,7 @@ type Props = {
 
 export function shortcutEntries(links: Shortcut[]) {
   return [
-    { id: 'daily', label: '饮 · 每日卡路里' }, { id: 'checklist', label: '清 · 清单打卡' }, { id: 'wuwu', label: '物 · 物品日均成本' },
+    { id: 'daily', label: '饮 · 每日卡路里' }, { id: 'wuwu', label: '物 · 物品日均成本' },
     { id: 'time', label: '时 · 时间记录' },
     { id: 'todo', label: '待 · 待办看板' },
     { id: 'text', label: '字 · 字间排版' }, { id: 'thoughts', label: '思 · 思路与目标' }, { id: 'vocabulary', label: '词 · 英语词汇学习' },
@@ -59,7 +59,7 @@ export function sortShortcuts<T extends { id: string }>(entries: T[], order: str
 export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [] }: Props) {
   const [moreOpen, setMoreOpen] = useState(false)
   const primary = [
-    ...(['daily', 'checklist', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '清', '物', '时', '待'][i]}</button> })),
+    ...(['daily', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '物', '时', '待'][i]}</button> })),
     { id: 'text', node: <button type="button" className="icon-button shortcut-character" aria-label="字间排版" title="字间排版 · 模板随同步码同步" onClick={() => onOpenIntegratedTool('text')}>字</button> },
     { id: 'thoughts', node: <button type="button" className="icon-button shortcut-character" aria-label="思路与目标" title="思路与目标" onClick={() => onOpenIntegratedTool('thoughts')}>思</button> },
     { id: 'vocabulary', node: <a className="icon-button shortcut-character vocabulary-shortcut" href="https://sange1022.github.io/english-vocabulary-study/" target="_blank" rel="noopener noreferrer" aria-label="词" title="英语词汇学习">词</a> },

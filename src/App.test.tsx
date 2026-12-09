@@ -225,7 +225,7 @@ test('places the synced tools first with daily at the front', () => {
   const actions = document.querySelector('.top-actions')
   expect(actions).not.toBeNull()
   expect(Array.from(actions?.children ?? []).slice(0, 6).map((item) => item.getAttribute('aria-label')))
-    .toEqual(['每日卡路里', '清单打卡', '物品日均成本', '时间记录', '待办看板', '字间排版'])
+    .toEqual(['每日卡路里', '物品日均成本', '时间记录', '待办看板', '字间排版', '思路与目标'])
 })
 
 test.each([
@@ -253,7 +253,7 @@ test.each([
   expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 })
 
-test('opens and switches the integrated daily, checklist, and item cost tools', async () => {
+test('opens and switches the integrated daily and item cost tools', async () => {
   const user = userEvent.setup()
   render(<App />)
 
@@ -262,13 +262,9 @@ test('opens and switches the integrated daily, checklist, and item cost tools', 
   expect(tools).toBeVisible()
   expect(within(tools).getByTitle('每日卡路里')).toHaveAttribute('src', 'https://sange0613.github.io/daily-calorie-tracker/')
 
-  await user.click(screen.getByRole('button', { name: '清单打卡' }))
-  expect(within(tools).getByTitle('清单打卡')).toHaveAttribute('src', 'https://sange0613.github.io/qingdan-checklist/')
-  expect(within(tools).getByTitle('每日卡路里')).not.toBeVisible()
-
   await user.click(screen.getByRole('button', { name: '物品日均成本' }))
   expect(within(tools).getByTitle('物品日均成本')).toHaveAttribute('src', 'https://sange0613.github.io/wuwu/')
-  expect(within(tools).getByTitle('清单打卡')).not.toBeVisible()
+  expect(within(tools).getByTitle('每日卡路里')).not.toBeVisible()
 
   await user.click(screen.getByRole('button', { name: '关闭综合工具' }))
   expect(screen.queryByRole('region', { name: '综合工具' })).not.toBeInTheDocument()
