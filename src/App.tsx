@@ -9,7 +9,7 @@ import { NotDoingList } from './components/NotDoingList'
 import { GoalProgress, GoalProgressSettings } from './components/GoalProgress'
 import { RandomPromptManager } from './components/RandomPromptManager'
 import { RandomHistory } from './components/RandomHistory'
-import { ProjectGantt, ProjectStageBoard } from './components/ProjectStageBoard'
+import { ProjectStageBoard } from './components/ProjectStageBoard'
 import { CheckinActivityHeatmap } from './components/CheckinActivityHeatmap'
 import { SuiteSyncPanel } from './components/SuiteSyncPanel'
 import { RecycleBinPanel } from './components/RecycleBinPanel'
@@ -35,32 +35,8 @@ import { useSuiteSync } from '@app-sync'
 import { useTodoBridge } from './hooks/useTodoBridge'
 import './styles.css'
 
+const repository = createLocalCheckinRepository(window.localStorage)
 const desktopLocalOnly = import.meta.env.VITE_DESKTOP_LOCAL_ONLY === 'true'
-const demoPreview = import.meta.env.DEV && desktopLocalOnly && new URLSearchParams(location.search).get('preview') === 'projects'
-const repository = createLocalCheckinRepository(demoPreview ? window.sessionStorage : window.localStorage)
-
-function loadDashboard(): AppState {
-  const now = new Date()
-  const day = toDateKey(now)
-  const state = { ...repository.load(), anchorDate: now.toISOString() }
-  if (!demoPreview || state.projects.length || state.stageProjects.length) return state
-  return {
-    ...state,
-    theme: 'dark',
-    projects: ['阅读', '健身', '写日记', '冥想', '散步', '早睡', '学英语', '施工日记'].map((name, index) => ({
-      id: 'preview-' + index, name, createdAt: now.toISOString(), archived: false,
-    })),
-    checkins: Object.fromEntries(Array.from({ length: 8 }, (_, index) => [
-      'preview-' + index, [-8, -6, -4, -3, -1, 0].filter((_, position) => (position + index) % 3 !== 0)
-        .map(offset => addStageDays(day, offset)),
-    ])),
-    stageProjects: ['住宅设计', '展厅改造', '工作室', '品牌展厅', '沿街店铺', '办公空间'].map((name, index) => ({
-      id: 'preview-stage-' + index, name, stageIndex: index + 2, createdAt: now.toISOString(),
-      designStart: addStageDays(day, -5 + index), designEnd: addStageDays(day, 13 + index),
-      taskStart: addStageDays(day, -3 + index), taskEnd: addStageDays(day, index + 2),
-    })),
-  }
-}
 
 const integratedTools = [
   { id: 'daily', label: '饮', name: '每日卡路里', url: 'https://sange0613.github.io/daily-calorie-tracker/' },
@@ -178,8 +154,7 @@ function makeId() {
 }
 
 export default function App() {
-  const [projectFocus] = useState(() => demoPreview || (!desktopLocalOnly && new URLSearchParams(location.search).get('layout') !== 'original'))
-  const [state, setState] = useState<AppState>(loadDashboard)
+  const [state, setState] = useState<AppState>(() => ({ ...repository.load(), anchorDate: new Date().toISOString() }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -469,7 +444,7 @@ export default function App() {
   }
 
   return (
-    <main className={`app-shell${projectFocus ? ' project-focus-preview' : ''}`}>
+    <main className="app-shell">
       <header className="topbar">
         <EditableText value={state.title} ariaLabel="页面标题" onSave={(title) => update((current) => ({ ...current, title }))} className="page-title" />
         <nav className="view-switcher" aria-label="时间视图">
@@ -513,7 +488,6 @@ export default function App() {
             <a href="#habit-board">习惯看板</a>
             <a href="#section-activity" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'activity' }))}>打卡统计</a>
             <a href="#dashboard-settings">设置与同步</a>
-            <a href={projectFocus ? '?layout=original' : '?layout=projects'}>{projectFocus ? '原布局' : '专注项目'}</a>
           </nav>
           <section id="dashboard-today" className="dashboard-today" aria-label="今日安排">
           <GoalProgress current={state.progressCurrent} total={state.progressTotal} />
@@ -569,12 +543,7 @@ export default function App() {
         )}
 
         <CollapsibleSection id="stages" title="阶段与排期">
-        {projectFocus && stageFilterRequest && <button type="button" className="ghost-button" onClick={() => setStageFilterRequest(undefined)}>显示全部排期</button>}
-        {projectFocus ? <ProjectGantt projects={stageFilterRequest
-          ? stages.filter(project => !project.taskCompleted && (stageFilterRequest.filter === 'dueSoon'
-            ? project.taskEnd >= currentDay && project.taskEnd <= addStageDays(currentDay, 7)
-            : project.flowline ? !project.flowline.allDone : project.taskStart <= currentDay && project.taskEnd >= currentDay))
-          : stages} labels={state.stageLabels} /> : <ProjectStageBoard
+        <ProjectStageBoard
           flowline={flowline}
           preferences={state.preferences}
           onLink={bindFlowline}
@@ -588,7 +557,7 @@ export default function App() {
           onUpdate={updateStageProject}
           onDelete={deleteStageProject}
           onStageChange={setStageProjectStage}
-        />}
+        />
         </CollapsibleSection>
 
         <HabitBoard projects={state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))} checkins={state.checkins} today={today} onToggle={toggleCheckin} />

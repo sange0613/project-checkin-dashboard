@@ -55,7 +55,7 @@ function validNodeDates(start:string,end:string){
   return /^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end
 }
 
-export function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: string[] }) {
+function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: string[] }) {
   const [expanded,setExpanded]=useState<string[]>([])
   const [note,setNote]=useState<{title:string;remark:string}|null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
