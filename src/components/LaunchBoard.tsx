@@ -37,9 +37,12 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
   const [expanded, setExpanded] = useState(false)
   const [message, setMessage] = useState('')
   const settings = readConfig(config)
+  const coverUrl = 'https://sange0613.github.io/xuwu-cover-designer/'
+  const hasCover = [...links, ...settings.custom].some(link => webUrl(link.href) === coverUrl)
   const cards = sortShortcuts<Card>([
     ...tools.map(([id, icon, name, detail]) => ({ id, icon, name, detail, tool: id })),
     { id: 'vocabulary', icon: '词', name: '英语词汇学习', detail: '学习和复习单词', href: 'https://sange1022.github.io/english-vocabulary-study/' },
+    ...(!hasCover ? [{ id: coverUrl, icon: '封', name: '封面设计', detail: '设计与排版封面', href: coverUrl }] : []),
     ...links.filter(link => !link.hidden).map(link => ({ id: link.href, icon: link.short, name: link.menuName ?? link.label, detail: new URL(link.href).hostname, href: link.href })),
     { id: 'github', icon: 'GH', name: 'GitHub', detail: '查看个人主页与仓库', href: 'https://github.com/sange0613' },
   ], order).concat(settings.custom)
