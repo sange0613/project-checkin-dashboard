@@ -481,13 +481,23 @@ export default function App() {
         />
       ) : (
         <>
+          <nav className="dashboard-jumps" aria-label="页面分区">
+            <a href="#dashboard-today">今日</a>
+            <a href="#dashboard-checkins">项目打卡</a>
+            <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>
+            <a href="#habit-board">习惯看板</a>
+            <a href="#section-activity" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'activity' }))}>打卡统计</a>
+            <a href="#dashboard-settings">设置与同步</a>
+          </nav>
+          <section id="dashboard-today" className="dashboard-today" aria-label="今日安排">
           <GoalProgress current={state.progressCurrent} total={state.progressTotal} />
           <CollapsibleSection id="random" title="今日随机">
             <DailyRandomPanel key={todayKey} categories={state.randomCategories} candidates={state.randomCategories.map(category => ({ ...category, items: eligibleRandomItems(category, state.dailyRandomResults, todayKey, Number(state.preferences?.randomAvoidDays ?? 7)) }))} results={state.dailyRandomResults[todayKey] ?? {}} onResult={saveRandomResult} />
           </CollapsibleSection>
           <CollapsibleSection id="not-doing" title="不为清单"><NotDoingList items={state.notDoingItems} onChange={updateNotDoingItem} /></CollapsibleSection>
+          </section>
 
-          <section className="workspace">
+          <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
         {searchOpen && (
           <div className="search-bar">
@@ -523,6 +533,15 @@ export default function App() {
         <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
         <a className="habit-board-link" href="#habit-board">习惯看板 ↓</a>
         <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} />
+        {!visibleProjects.length && (
+          <div className="empty-state">
+            <div className="empty-mark">日</div>
+            <h2>{state.projects.length ? '当前筛选下没有项目' : '从第一个项目开始'}</h2>
+            <p>{state.projects.length ? '可切换“全部”或“已隐藏”查看。' : '建立项目，然后每天轻点一下。'}</p>
+            {!state.projects.length && <button className="primary-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加项目</button>}
+          </div>
+        )}
+
         <CollapsibleSection id="stages" title="阶段与排期">
         <ProjectStageBoard
           flowline={flowline}
@@ -540,15 +559,11 @@ export default function App() {
           onStageChange={setStageProjectStage}
         />
         </CollapsibleSection>
-        {!visibleProjects.length && (
-          <div className="empty-state">
-            <div className="empty-mark">日</div>
-            <h2>{state.projects.length ? '当前筛选下没有项目' : '从第一个项目开始'}</h2>
-            <p>{state.projects.length ? '可切换“全部”或“已隐藏”查看。' : '建立项目，然后每天轻点一下。'}</p>
-            {!state.projects.length && <button className="primary-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加项目</button>}
-          </div>
-        )}
 
+        <HabitBoard projects={state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))} checkins={state.checkins} today={today} onToggle={toggleCheckin} />
+        <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
+        <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
+        <h2 id="dashboard-settings-title">设置与同步</h2>
         <footer className="footer-note">
           <div className="footer-copy">
             <span>点击格子打卡，再次点击取消</span>
@@ -582,7 +597,6 @@ export default function App() {
           <RandomPromptManager categories={state.randomCategories} onAdd={addRandomItem} onRename={renameRandomItem} onDelete={deleteRandomItem} />
           <RandomHistory categories={state.randomCategories} history={state.dailyRandomResults} />
         </div>
-        <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
         {!desktopLocalOnly ? <SuiteSyncPanel
           code={suiteSync.codeInput}
           connected={Boolean(suiteSync.connectedCode)}
@@ -595,7 +609,7 @@ export default function App() {
           onCreate={suiteSync.createAndConnect}
           onDisconnect={suiteSync.disconnect}
         /> : null}
-        <HabitBoard projects={state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))} checkins={state.checkins} today={today} onToggle={toggleCheckin} />
+        </section>
       </section>
         </>
       )}

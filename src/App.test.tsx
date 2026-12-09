@@ -347,14 +347,15 @@ test('shows quiet import and export controls in the footer', () => {
   expect(screen.getByRole('button', { name: '导出数据' })).toBeVisible()
 })
 
-test('shows the activity heatmap after the bottom management panels', () => {
+test('groups activity beside the habit board before settings and sync', () => {
   render(<App />)
   const panels = screen.getByText('管理随机内容').closest('.bottom-panels')
   const activity = screen.getByRole('region', { name: '打卡活动' })
 
   expect(panels).not.toBeNull()
   if (!panels) throw new Error('Bottom panels are missing')
-  expect(panels.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(activity.compareDocumentPosition(panels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getByRole('region', { name: '习惯看板' }).compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.queryByText('管理进度项目')).not.toBeInTheDocument()
 })
 
