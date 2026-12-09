@@ -20,6 +20,7 @@
 .launch-favorites .launch-icon { grid-row: span 2; }
 .launch-favorite-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .launch-favorite-settings label { display: grid; gap: 3px; font-size: 12px; }
+.launch-expand { margin-bottom: 8px; }
 @media (max-width: 900px) { .launch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; } .launch-favorites .launch-icon { grid-row: auto; } }

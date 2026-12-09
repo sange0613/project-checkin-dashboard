@@ -33,6 +33,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange: (value: string) => void; onOpen: (tool: ToolId) => void
 }) {
   const [manage, setManage] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [message, setMessage] = useState('')
   const settings = readConfig(config)
   const cards = sortShortcuts<Card>([
@@ -93,11 +94,15 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
     {favorites.length > 0 && <div className="launch-favorites" role="group" aria-label="常用卡片栏">
       {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>}
-    <div className="launch-grid">
+    <button type="button" className="ghost-button launch-expand" aria-expanded={manage || expanded}
+      aria-controls="launch-small-cards" disabled={manage} onClick={() => setExpanded(open => !open)}>
+      {manage || expanded ? '收起小方块' : '展开小方块'}
+    </button>
+    {(manage || expanded) && <div className="launch-grid" id="launch-small-cards">
       {visible.map(card => <article key={card.id}>
           {renderCard(card)}
           {manage && <button className="launch-remove" type="button" aria-label={`移除卡片 ${card.name}`} onClick={() => save({ ...settings, hidden: [...settings.hidden, card.id] })}>×</button>}
         </article>)}
-    </div>
+    </div>}
   </section>
 }
