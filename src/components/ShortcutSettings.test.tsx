@@ -21,6 +21,7 @@ test('removes the project shortcut even from old synced settings while keeping o
 test('orders integrated tools and external links together and persists after reload', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<App />)
+  await user.click(screen.getByText('更多设置', { selector: 'summary' }))
   await user.click(screen.getByText('快捷入口', { selector: 'summary' }))
   await user.click(screen.getByRole('button', { name: '前移 物 · 物品日均成本' }))
   expect(document.querySelector('.top-actions')?.firstElementChild).toHaveAttribute('aria-label', '物品日均成本')

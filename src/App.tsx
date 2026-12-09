@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Moon, Plus, Search, Sun, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, Plus, Search, Sun, Upload, X } from 'lucide-react'
 import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
@@ -516,7 +516,7 @@ export default function App() {
           <div>
             <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
             <h1>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
-            <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { const panel = document.getElementById('recovery-panel') as HTMLDetailsElement; if (panel) { panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
+            <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
           </div>
           {state.view === 'day' && (
             <div className="month-navigation">
@@ -565,10 +565,6 @@ export default function App() {
         <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
         <h2 id="dashboard-settings-title">设置与同步</h2>
         <footer className="footer-note">
-          <div className="footer-copy">
-            <span>点击格子打卡，再次点击取消</span>
-            <span>标题与项目名称均可直接编辑</span>
-          </div>
           <div className="data-transfer">
             {transferMessage && <span className="transfer-message" role="status">{transferMessage}</span>}
             <input
@@ -578,10 +574,12 @@ export default function App() {
               accept="application/json,.json"
               onChange={(event) => loadBackup(event.target.files?.[0])}
             />
-            <button aria-label="导入数据" onClick={() => importInputRef.current?.click()}><Upload size={13} />导入</button>
-            <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出</button>
+            <button aria-label="导入数据" onClick={() => importInputRef.current?.click()}><Upload size={13} />导入备份</button>
+            <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
           </div>
         </footer>
+        <details className="dashboard-more-settings" id="dashboard-more-settings">
+        <summary className="section-toggle">更多设置<span aria-hidden="true"><ChevronDown size={15} /></span></summary>
         <div className="bottom-panels">
           <RecycleBinPanel onRestore={restoreRecycled} />
           <RecoveryPanel state={state} onRestore={next => update(() => next)} />
@@ -596,7 +594,9 @@ export default function App() {
           <GoalProgressSettings current={state.progressCurrent} total={state.progressTotal} onCurrentChange={updateProgressCurrent} onTotalChange={updateProgressTotal} />
           <RandomPromptManager categories={state.randomCategories} onAdd={addRandomItem} onRename={renameRandomItem} onDelete={deleteRandomItem} />
           <RandomHistory categories={state.randomCategories} history={state.dailyRandomResults} />
+          <p className="dashboard-usage">点击格子可打卡或取消。标题和项目名称可直接编辑。</p>
         </div>
+        </details>
         {!desktopLocalOnly ? <SuiteSyncPanel
           code={suiteSync.codeInput}
           connected={Boolean(suiteSync.connectedCode)}
