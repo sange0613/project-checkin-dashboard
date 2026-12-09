@@ -348,7 +348,10 @@ test('shows quiet import and export controls in the footer', () => {
 })
 
 test('groups activity beside the habit board before settings and sync', () => {
-  render(<App />)
+  const url = location.href
+  history.replaceState(null, '', '?layout=original')
+  try { render(<App />) }
+  finally { history.replaceState(null, '', url) }
   const panels = screen.getByText('管理随机内容').closest('.bottom-panels')
   const activity = screen.getByRole('region', { name: '打卡活动' })
 

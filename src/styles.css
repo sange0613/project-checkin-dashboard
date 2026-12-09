@@ -108,6 +108,13 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-more-settings[open] > summary svg { transform: rotate(180deg); }
 .dashboard-more-settings .bottom-panels { margin-top: 0; border-top: 0; }
 .dashboard-usage { font-size: 12px; color: inherit; opacity: .7; }
+.project-focus-preview :is(#habit-board, #section-activity, .stage-portfolio-section, .habit-board-link, .dashboard-jumps a[href="#habit-board"], .dashboard-jumps a[href="#section-activity"]) { display: none; }
+.project-focus-preview .workspace { padding-top: 16px; }
+.project-focus-preview .grid-scroll { max-height: 360px; }
+.project-focus-preview .stage-gantt-scroll { max-height: 320px; }
+.project-focus-preview .stage-gantt-row { height: 38px; }
+.project-focus-preview .stage-gantt-dates { position: sticky; top: 0; z-index: 6; background: var(--theme-surface); }
+.project-focus-preview #section-stages .stage-gantt-section { margin-top: 0; }
 .search-bar { margin: -8px 0 25px; min-height: 45px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e8e8e3; color: #888; }
 .search-bar input { flex: 1; border: 0; outline: 0; font-size: 14px; }
 .search-bar button { border: 0; border-radius: 7px; background: #f2f2ef; padding: 7px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
