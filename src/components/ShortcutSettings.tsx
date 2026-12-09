@@ -42,7 +42,7 @@ export function ShortcutSettings({ links, onChange, order = [], onOrderChange }:
   }
   return <details className="shortcut-settings">
     <summary>快捷入口</summary>
-    <p>下面的顺序对应右上角从左到右。所有入口都可拖动或用 ↑ ↓ 调整，自动保存并随同步码同步。未设为常用的外链仍在“…”中。</p>
+    <p>拖动或用 ↑ ↓ 调整顶部方块的顺序，自动保存并随同步码同步。</p>
     {onOrderChange && <ol className="shortcut-order-list" aria-label="全部快捷入口排序">{entries.map((entry, index) => <li key={entry.id} draggable onDragStart={event => event.dataTransfer.setData('text/shortcut-order', entry.id)} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); move(entries.findIndex(item => item.id === event.dataTransfer.getData('text/shortcut-order')), index) }}>
       <span>{entry.label}</span>
       <button aria-label={`前移 ${entry.label}`} disabled={index === 0} onClick={() => move(index, index - 1)}>↑</button>
@@ -54,7 +54,6 @@ export function ShortcutSettings({ links, onChange, order = [], onOrderChange }:
       <input aria-label={`入口${index + 1}名称`} defaultValue={link.label} onBlur={(e) => { const label = e.target.value.trim(); if (label) onChange(links.map((v, i) => i === index ? { ...v, label, menuName: label } : v)) }} />
       <input aria-label={`入口${index + 1}网址`} defaultValue={link.href} onBlur={(e) => { try { const href = new URL(e.target.value.trim()); if (!['https:', 'http:'].includes(href.protocol)) throw new Error(); onChange(links.map((v, i) => i === index ? { ...v, href: href.href } : v)); setMessage('') } catch { e.target.value = link.href; setMessage('请输入完整的 http 或 https 网址') } }} />
       <button onClick={() => onChange(links.filter((_, i) => i !== index))} aria-label={`删除入口${link.label}`}>删除</button>
-      <button aria-pressed={link.pinned ?? index < 4} onClick={() => onChange(links.map((v, i) => i === index ? { ...v, pinned: !(v.pinned ?? index < 4) } : v))}>常用</button>
       <button onClick={() => onChange(links.map((v, i) => i === index ? { ...v, hidden: !v.hidden } : v))}>{link.hidden ? '恢复' : '隐藏'}</button>
     </div>)}
     <form className="shortcut-setting-row" onSubmit={save}>
