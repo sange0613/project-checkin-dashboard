@@ -13,7 +13,7 @@ const tools = [
 
 type ToolId = typeof tools[number][0]
 type Card = { id: string; icon: string; name: string; detail: string; href?: string; tool?: ToolId }
-type Config = { hidden: string[]; custom: (Card & { href: string })[] }
+type Config = { hidden: string[]; custom: (Card & { href: string })[]; favorites?: string[] }
 function webUrl(value: string) {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' }
 }
@@ -23,6 +23,7 @@ function readConfig(raw: unknown): Config {
     const value = JSON.parse(typeof raw === 'string' ? raw : '{}')
     return {
       hidden: Array.isArray(value.hidden) ? value.hidden.filter((id: unknown) => typeof id === 'string') : [],
+      favorites: Array.isArray(value.favorites) ? value.favorites.filter((id: unknown) => typeof id === 'string').slice(0, 3) : undefined,
       custom: Array.isArray(value.custom) ? value.custom.filter((card: Card) => card && typeof card.href === 'string' && webUrl(card.href) && typeof card.id === 'string' && typeof card.name === 'string' && typeof card.icon === 'string' && typeof card.detail === 'string') : [],
     }
   } catch { return { hidden: [], custom: [] } }
@@ -41,6 +42,14 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
     { id: 'github', icon: 'GH', name: 'GitHub', detail: '查看个人主页与仓库', href: 'https://github.com/sange0613' },
   ], order).concat(settings.custom)
   const save = (next: Config) => onChange(JSON.stringify(next))
+  const visible = cards.filter(card => !settings.hidden.includes(card.id))
+  const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id)])]
+    .flatMap(id => visible.find(card => card.id === id) ?? []).slice(0, 3)
+  function renderCard(card: Card) {
+    const content = <><span className="launch-icon" aria-hidden="true">{card.icon}</span><strong>{card.name}</strong><small>{card.detail}</small></>
+    return card.href ? <a className="launch-card" href={card.href} target="_blank" rel="noopener noreferrer">{content}</a>
+      : <button className="launch-card" type="button" onClick={() => card.tool && onOpen(card.tool)}>{content}</button>
+  }
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -69,16 +78,26 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
       </form>
       {message && <p role="status">{message}</p>}
       {cards.filter(card => settings.hidden.includes(card.id)).map(card => <button type="button" key={card.id} onClick={() => save({ ...settings, hidden: settings.hidden.filter(id => id !== card.id) })}>加回 {card.name}</button>)}
+      <div className="launch-favorite-settings">
+        {favorites.map((favorite, index) => <label key={index}>
+          常用卡片 {index + 1}
+          <select value={favorite.id} onChange={event => {
+            const selected = event.target.value
+            save({ ...settings, favorites: favorites.map((card, slot) => slot === index ? selected : card.id === selected ? favorite.id : card.id) })
+          }}>
+            {visible.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
+          </select>
+        </label>)}
+      </div>
+    </div>}
+    {favorites.length > 0 && <div className="launch-favorites" role="group" aria-label="常用卡片栏">
+      {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>}
     <div className="launch-grid">
-      {cards.filter(card => !settings.hidden.includes(card.id)).map(card => {
-        const content = <><span className="launch-icon" aria-hidden="true">{card.icon}</span><strong>{card.name}</strong><small>{card.detail}</small></>
-        return <article key={card.id}>
-          {card.href ? <a className="launch-card" href={card.href} target="_blank" rel="noopener noreferrer">{content}</a>
-            : <button className="launch-card" type="button" onClick={() => card.tool && onOpen(card.tool)}>{content}</button>}
+      {visible.map(card => <article key={card.id}>
+          {renderCard(card)}
           {manage && <button className="launch-remove" type="button" aria-label={`移除卡片 ${card.name}`} onClick={() => save({ ...settings, hidden: [...settings.hidden, card.id] })}>×</button>}
-        </article>
-      })}
+        </article>)}
     </div>
   </section>
 }
