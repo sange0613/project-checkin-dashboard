@@ -45,6 +45,7 @@ const integratedTools = [
   { id: 'text', label: '字', name: '字间排版', url: 'https://sange0613.github.io/zijian-text-layout/records/?suite=1' },
   { id: 'todo', label: '待', name: '待办看板', url: 'https://sange0613.github.io/todolist/?suite=1' },
   { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/' },
+  { id: 'flowline', label: '程', name: '项目流程管理', url: 'https://sange0613.github.io/flowline-dashboard/' },
 ] as const
 
 type IntegratedToolId = typeof integratedTools[number]['id']
@@ -64,6 +65,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
+  const flowlineFrameRef = useRef<HTMLIFrameElement>(null)
   const [thoughtsExpanded, setThoughtsExpanded] = useState(false)
   const standaloneJournal = useMemo(() => {
     try {
@@ -77,6 +79,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   }, [activeToolId])
   useEffect(() => {
     thoughtsFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
+    flowlineFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
   }, [syncCode])
   useEffect(() => {
     if (activeToolId !== 'thoughts') {
@@ -129,11 +132,11 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
             <iframe
               key={tool.id}
               className="integrated-frame"
-              src={tool.url}
+              src={tool.id === 'flowline' ? tool.url + '?dashboard=1' : tool.url}
               srcDoc={tool.id === 'time' ? standaloneJournal : undefined}
-              ref={tool.id === 'thoughts' ? thoughtsFrameRef : undefined}
-              onLoad={tool.id === 'thoughts' ? (event) => {
-                setThoughtsExpanded(false)
+              ref={tool.id === 'thoughts' ? thoughtsFrameRef : tool.id === 'flowline' ? flowlineFrameRef : undefined}
+              onLoad={tool.id === 'thoughts' || tool.id === 'flowline' ? (event) => {
+                if (tool.id === 'thoughts') setThoughtsExpanded(false)
                 event.currentTarget.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
               } : undefined}
               title={tool.name}

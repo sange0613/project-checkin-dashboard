@@ -9,6 +9,7 @@ const tools = [
   ['todo', '待', '待办看板', '整理待办与进度'],
   ['text', '字', '字间排版', '排版文字与管理模板'],
   ['thoughts', '思', '思路与目标', '整理思路和目标'],
+  ['flowline', '程', '项目流程管理', '管理项目阶段、待办和进度'],
 ] as const
 
 type ToolId = typeof tools[number][0]
