@@ -24,3 +24,12 @@
 @media (max-width: 900px) { .launch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; } .launch-favorites .launch-icon { grid-row: auto; } }
+
+.launch-board { padding-block: 8px 10px; }
+.launch-board > header { margin-bottom: 6px; }
+.launch-grid, .launch-favorites { gap: 6px; }
+.launch-favorites { margin-bottom: 6px; }
+.launch-card { min-height: 88px; padding: 8px; gap: 3px; }
+.launch-favorites .launch-card { min-height: 54px; }
+.launch-icon { width: 30px; height: 30px; font-size: 16px; }
+.launch-expand { margin-bottom: 4px; }
