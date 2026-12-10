@@ -1,8 +1,22 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LaunchBoard } from './LaunchBoard'
 import { ShortcutBar } from './ShortcutBar'
+
+test('fills the fourth pinned slot without changing previously saved slots', async () => {
+  const links = ['甲', '乙', '丙', '丁'].map((name, index) => ({
+    label: name, short: name, href: `https://example.com/${index}`,
+  }))
+  render(<LaunchBoard links={links} order={[]} config={JSON.stringify({
+    favorites: links.slice(0, 3).map(link => link.href),
+  })} onChange={() => {}} onOpen={() => {}} />)
+  const pinned = within(screen.getByRole('group', { name: '常用卡片栏' }))
+  expect(pinned.getAllByRole('link').slice(0, 3).map(link => link.getAttribute('href'))).toEqual(links.slice(0, 3).map(link => link.href))
+  expect(pinned.getAllByRole('link').length + pinned.queryAllByRole('button').length).toBe(4)
+  await userEvent.click(screen.getByRole('button', { name: '管理卡片' }))
+  expect(screen.getByRole('combobox', { name: '常用卡片 4' })).toBeInTheDocument()
+})
 
 test('adds and removes cards without changing the original shortcuts', async () => {
   const links = [{ label: '原网址', short: '原', href: 'https://example.com/' }]

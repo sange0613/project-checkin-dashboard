@@ -15,6 +15,7 @@ const tools = [
 type ToolId = typeof tools[number][0]
 type Card = { id: string; icon: string; name: string; detail: string; href?: string; tool?: ToolId }
 type Config = { hidden: string[]; custom: (Card & { href: string })[]; favorites?: string[] }
+const favoriteSlots = 4
 function webUrl(value: string) {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' }
 }
@@ -24,7 +25,7 @@ function readConfig(raw: unknown): Config {
     const value = JSON.parse(typeof raw === 'string' ? raw : '{}')
     return {
       hidden: Array.isArray(value.hidden) ? value.hidden.filter((id: unknown) => typeof id === 'string') : [],
-      favorites: Array.isArray(value.favorites) ? value.favorites.filter((id: unknown) => typeof id === 'string').slice(0, 3) : undefined,
+      favorites: Array.isArray(value.favorites) ? value.favorites.filter((id: unknown) => typeof id === 'string').slice(0, favoriteSlots) : undefined,
       custom: Array.isArray(value.custom) ? value.custom.filter((card: Card) => card && typeof card.href === 'string' && webUrl(card.href) && typeof card.id === 'string' && typeof card.name === 'string' && typeof card.icon === 'string' && typeof card.detail === 'string') : [],
     }
   } catch { return { hidden: [], custom: [] } }
@@ -49,7 +50,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
   const save = (next: Config) => onChange(JSON.stringify(next))
   const visible = cards.filter(card => !settings.hidden.includes(card.id))
   const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id)])]
-    .flatMap(id => visible.find(card => card.id === id) ?? []).slice(0, 3)
+    .flatMap(id => visible.find(card => card.id === id) ?? []).slice(0, favoriteSlots)
   function renderCard(card: Card) {
     const content = <><span className="launch-icon" aria-hidden="true">{card.icon}</span><strong>{card.name}</strong><small>{card.detail}</small></>
     return card.href ? <a className="launch-card" href={card.href} target="_blank" rel="noopener noreferrer">{content}</a>
