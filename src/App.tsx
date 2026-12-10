@@ -461,6 +461,7 @@ export default function App() {
           <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
         </div>
       </header>
+      {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
         config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onOpen={openIntegratedTool} />}
       {activeToolId ? (
@@ -490,7 +491,6 @@ export default function App() {
             <a href="#dashboard-settings">设置与同步</a>
           </nav>
           <section id="dashboard-today" className="dashboard-today" aria-label="今日安排">
-          <GoalProgress current={state.progressCurrent} total={state.progressTotal} />
           <CollapsibleSection id="random" title="今日随机">
             <DailyRandomPanel key={todayKey} categories={state.randomCategories} candidates={state.randomCategories.map(category => ({ ...category, items: eligibleRandomItems(category, state.dailyRandomResults, todayKey, Number(state.preferences?.randomAvoidDays ?? 7)) }))} results={state.dailyRandomResults[todayKey] ?? {}} onResult={saveRandomResult} />
           </CollapsibleSection>
