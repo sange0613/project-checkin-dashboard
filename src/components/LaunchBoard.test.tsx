@@ -2,17 +2,28 @@ import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LaunchBoard } from './LaunchBoard'
-import { ShortcutBar } from './ShortcutBar'
+import { ShortcutBar, type Shortcut } from './ShortcutBar'
 
 test('adds a pasted domain to the navigation without asking for a name or icon', async () => {
   const added = vi.fn()
-  render(<LaunchBoard links={[]} order={[]} config="" onChange={() => {}} onOpen={() => {}} onAddShortcut={added} />)
+  function Page() {
+    const [links, setLinks] = useState<Shortcut[]>([])
+    return <><nav aria-label="导航"><ShortcutBar links={links} onOpenIntegratedTool={() => {}} /></nav>
+      <LaunchBoard links={links} order={[]} config="" onChange={() => {}} onOpen={() => {}} onAddShortcut={link => {
+        added(link)
+        setLinks(current => [...current, link])
+      }} /></>
+  }
+  render(<Page />)
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: /添加网址/ }))
   await user.type(screen.getByRole('textbox', { name: '导航网址' }), 'example.com/path')
   await user.click(screen.getByRole('button', { name: /^添加$/ }))
   expect(added).toHaveBeenCalledWith({ label: 'example.com', short: 'e', href: 'https://example.com/path', pinned: true })
   expect(screen.getByRole('status')).toHaveTextContent('已添加到导航栏')
+  expect(within(screen.getByRole('navigation', { name: '导航' })).getByRole('link', { name: 'example.com' })).toHaveAttribute('href', 'https://example.com/path')
+  const cards = within(screen.getByRole('region', { name: '常用入口卡片' })).getAllByRole('article')
+  expect(within(cards[0]).getByRole('link', { name: /example.com/ })).toBeVisible()
 })
 
 test('fills the fourth pinned slot without changing previously saved slots', async () => {

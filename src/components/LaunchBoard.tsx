@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { sortShortcuts, type Shortcut } from './ShortcutBar'
+import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
 
 const tools = [
@@ -38,6 +38,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   const [manage, setManage] = useState(false)
   const [quickAdd, setQuickAdd] = useState(false)
   const [quickMessage, setQuickMessage] = useState('')
+  const [recentShortcut, setRecentShortcut] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [message, setMessage] = useState('')
   const settings = readConfig(config)
@@ -52,6 +53,8 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   ], order).concat(settings.custom)
   const save = (next: Config) => onChange(JSON.stringify(next))
   const visible = cards.filter(card => !settings.hidden.includes(card.id))
+  const recentCard = visible.find(card => card.id === recentShortcut)
+  const gridCards = recentCard ? [recentCard, ...visible.filter(card => card.id !== recentShortcut)] : visible
   const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id)])]
     .flatMap(id => visible.find(card => card.id === id) ?? []).slice(0, favoriteSlots)
   function renderCard(card: Card) {
@@ -85,7 +88,8 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       const address = String(fields.get('address') ?? '').trim()
-      const href = address && webUrl(/^[a-z][a-z0-9+.-]*:/i.test(address) && !/^[^/:]+:\d/.test(address) ? address : 'https://' + address)
+      const entered = address && webUrl(/^[a-z][a-z0-9+.-]*:/i.test(address) && !/^[^/:]+:\d/.test(address) ? address : 'https://' + address)
+      const href = entered && migrateAccountUrl(entered)
       const hostname = href && new URL(href).hostname
       if (!href || !hostname || !hostname.includes('.') || /\s/.test(address) || ['gogoscrum.com', 'www.gogoscrum.com'].includes(hostname)) {
         setQuickMessage('请输入有效的网站地址'); return
@@ -94,6 +98,8 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       const name = String(fields.get('name') ?? '').trim() || hostname.replace(/^www\./i, '')
       const pinned = fields.has('pinned')
       onAddShortcut?.({ label: name, short: Array.from(name)[0], href, pinned })
+      setRecentShortcut(href)
+      setExpanded(true)
       setQuickAdd(false)
       setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
     }}>
@@ -133,7 +139,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       {manage || expanded ? '收起小方块' : '展开小方块'}
     </button>
     {(manage || expanded) && <div className="launch-grid" id="launch-small-cards">
-      {visible.map(card => <article key={card.id}>
+      {gridCards.map(card => <article key={card.id}>
           {renderCard(card)}
           {manage && <button className="launch-remove" type="button" aria-label={`移除卡片 ${card.name}`} onClick={() => save({ ...settings, hidden: [...settings.hidden, card.id] })}>×</button>}
         </article>)}
