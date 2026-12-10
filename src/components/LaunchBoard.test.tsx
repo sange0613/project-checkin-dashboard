@@ -4,6 +4,17 @@ import userEvent from '@testing-library/user-event'
 import { LaunchBoard } from './LaunchBoard'
 import { ShortcutBar } from './ShortcutBar'
 
+test('adds a pasted domain to the navigation without asking for a name or icon', async () => {
+  const added = vi.fn()
+  render(<LaunchBoard links={[]} order={[]} config="" onChange={() => {}} onOpen={() => {}} onAddShortcut={added} />)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: /添加网址/ }))
+  await user.type(screen.getByRole('textbox', { name: '导航网址' }), 'example.com/path')
+  await user.click(screen.getByRole('button', { name: /^添加$/ }))
+  expect(added).toHaveBeenCalledWith({ label: 'example.com', short: 'e', href: 'https://example.com/path', pinned: true })
+  expect(screen.getByRole('status')).toHaveTextContent('已添加到导航栏')
+})
+
 test('fills the fourth pinned slot without changing previously saved slots', async () => {
   const links = ['甲', '乙', '丙', '丁'].map((name, index) => ({
     label: name, short: name, href: `https://example.com/${index}`,

@@ -35,6 +35,7 @@ export function shortcutEntries(links: Shortcut[]) {
   ]
 }
 const migratedSiteNames = new Set(["xuwu-wechat-editor", "xuwu-image-collage", "image-watermark-web", "floor-plan-maker", "shise-palette", "zijian-text-layout", "wuwu", "lightpress-web", "image-to-pdf-studio", "qingdan-checklist", "daily-calorie-tracker", "project-checkin-dashboard"])
+const legacySiteNames = new Set(["english-copywork-trainer", "english-vocabulary-study", "qf-07-9a6c3e21", "random-planar-composition", "contour-text-studio"])
 
 export function migrateAccountUrl(value: string) {
   try {
@@ -42,7 +43,7 @@ export function migrateAccountUrl(value: string) {
     if (['https:', 'http:'].includes(url.protocol) && !url.port &&
         ['sange1022.github.io', 'sange0613.github.io'].includes(url.hostname)) {
       const repository = url.pathname.split('/')[1]
-      if (!repository) return value
+      if (!migratedSiteNames.has(repository) && !legacySiteNames.has(repository)) return value
       url.protocol = 'https:'
       url.hostname = migratedSiteNames.has(repository) ? 'sange0613.github.io' : 'sange1022.github.io'
       return url.href

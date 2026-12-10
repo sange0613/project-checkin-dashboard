@@ -34,6 +34,13 @@
 .launch-favorites .launch-icon { width: 42px; height: 42px; font-size: 19px; }
 .launch-favorites .launch-card strong { font-size: 14px; }
 .launch-expand { margin-bottom: 4px; }
+.launch-header-actions, .launch-quick-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.launch-header-actions { justify-content: flex-end; }
+.launch-quick-add { margin-bottom: 8px; }
+.launch-quick-add > input { min-width: 0; min-height: 34px; padding: 5px 8px; flex: 1 1 140px; font: inherit; font-size: 13px; color: inherit; background: var(--theme-surface); border: 1px solid #8885; border-radius: 8px; }
+.launch-quick-add > input:first-child { flex-grow: 2; }
+.launch-quick-add label, .launch-quick-message { font-size: 12px; }
+.launch-quick-message { margin: 0 0 8px; }
 @media (max-width: 540px) {
   .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; }
   .launch-favorites .launch-icon { grid-row: auto; width: 32px; height: 32px; font-size: 16px; }

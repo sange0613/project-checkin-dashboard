@@ -463,6 +463,10 @@ export default function App() {
       </header>
       {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
+        onAddShortcut={shortcut => update(current => {
+          const links = readShortcuts(current.shortcutConfig)
+          return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
+        })}
         config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onOpen={openIntegratedTool} />}
       {activeToolId ? (
         <IntegratedToolWorkspace

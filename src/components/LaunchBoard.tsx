@@ -31,10 +31,13 @@ function readConfig(raw: unknown): Config {
   } catch { return { hidden: [], custom: [] } }
 }
 
-export function LaunchBoard({ links, order, config, onChange, onOpen }: {
+export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange: (value: string) => void; onOpen: (tool: ToolId) => void
+  onAddShortcut?: (shortcut: Shortcut) => void
 }) {
   const [manage, setManage] = useState(false)
+  const [quickAdd, setQuickAdd] = useState(false)
+  const [quickMessage, setQuickMessage] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [message, setMessage] = useState('')
   const settings = readConfig(config)
@@ -74,7 +77,33 @@ export function LaunchBoard({ links, order, config, onChange, onOpen }: {
     form.reset()
   }
   return <section className="launch-board" aria-label="常用入口卡片">
-    <header><h2>常用入口</h2><button type="button" className="ghost-button" aria-expanded={manage} onClick={() => setManage(!manage)}>{manage ? '完成' : '管理卡片'}</button></header>
+    <header><h2>常用入口</h2><div className="launch-header-actions">
+      {onAddShortcut && <button type="button" className="ghost-button" aria-expanded={quickAdd} onClick={() => { setQuickAdd(!quickAdd); setQuickMessage('') }}>＋ 添加网址</button>}
+      <button type="button" className="ghost-button" aria-expanded={manage} onClick={() => setManage(!manage)}>{manage ? '完成' : '管理卡片'}</button>
+    </div></header>
+    {quickAdd && <form className="launch-quick-add" onSubmit={event => {
+      event.preventDefault()
+      const fields = new FormData(event.currentTarget)
+      const address = String(fields.get('address') ?? '').trim()
+      const href = address && webUrl(/^[a-z][a-z0-9+.-]*:/i.test(address) && !/^[^/:]+:\d/.test(address) ? address : 'https://' + address)
+      const hostname = href && new URL(href).hostname
+      if (!href || !hostname || !hostname.includes('.') || /\s/.test(address) || ['gogoscrum.com', 'www.gogoscrum.com'].includes(hostname)) {
+        setQuickMessage('请输入有效的网站地址'); return
+      }
+      if (links.some(link => webUrl(link.href) === href)) { setQuickMessage('这个网址已在导航设置中'); return }
+      const name = String(fields.get('name') ?? '').trim() || hostname.replace(/^www\./i, '')
+      const pinned = fields.has('pinned')
+      onAddShortcut?.({ label: name, short: Array.from(name)[0], href, pinned })
+      setQuickAdd(false)
+      setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
+    }}>
+      <input autoFocus name="address" aria-label="导航网址" inputMode="url" placeholder="粘贴网址，如 example.com" required />
+      <input name="name" aria-label="导航名称" placeholder="名称（可选）" maxLength={32} />
+      <label><input name="pinned" type="checkbox" defaultChecked /> 显示在右上角</label>
+      <button type="submit" className="primary-button">添加</button>
+      <button type="button" className="ghost-button" onClick={() => { setQuickAdd(false); setQuickMessage('') }}>取消</button>
+    </form>}
+    {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
     {manage && <div className="launch-manage">
       <form onSubmit={add}>
         <input name="name" aria-label="卡片名称" placeholder="名称" maxLength={32} required />
