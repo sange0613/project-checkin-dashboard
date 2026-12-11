@@ -156,7 +156,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
             <span className="habit-tap-status" aria-hidden="true">{done ? <Check size={25} strokeWidth={2.8} /> : '未打卡'}</span>
           </button>
         }
-        return <article className="habit-card" key={item.id}>
+        return <article className="habit-card" key={item.id} data-checked={dates.has(selected)}>
           <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>{label}</button>
           <MonthDots days={days} checked={dates} selected={selected} />
           {checkButton(item, dates)}
