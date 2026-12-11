@@ -132,6 +132,18 @@
   width: max-content;
   align-self: center;
 }
+.phone-checkin .habit-card .habit-dots i {
+  width: 9px;
+  height: 9px;
+  background: var(--phone-dot-empty, #eae6f2);
+}
+.phone-checkin .habit-card .habit-dots i[data-done="true"] {
+  background: var(--phone-dot-filled, #54349c);
+}
+.phone-checkin .habit-board[data-habit-theme="mono"] {
+  --phone-dot-empty: #454543;
+  --phone-dot-filled: #fff;
+}
 .phone-checkin .habit-card .habit-action { grid-area: action; align-self: center; width: auto; min-width: 44px; min-height: 44px; }
 .phone-checkin .habit-card .habit-action svg { display: none; }
 @media (max-width: 340px) {
