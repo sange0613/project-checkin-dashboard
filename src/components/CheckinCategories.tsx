@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ListFilter } from 'lucide-react'
 import type { Project } from '../domain/types'
 import { EditableText } from './EditableText'
 
@@ -16,12 +16,14 @@ export function CheckinCategories({ filter, onFilter }: {
   filter: CategoryFilter
   onFilter: (filter: CategoryFilter) => void
 }) {
-  return <div className="checkin-categories">
-    <div role="group" aria-label="打卡分类">
-      {([['all', '全部分类'], ...checkinCategories] as const).map(([value, label]) =>
-        <button type="button" key={value} aria-pressed={filter === value} onClick={() => onFilter(value)}>{label}</button>)}
-    </div>
-  </div>
+  const choices = [['all', '全部'], ...checkinCategories] as const
+  const index = choices.findIndex(([value]) => value === filter)
+  const [next, nextLabel] = choices[(index + 1) % choices.length]
+  const label = `分类筛选：${choices[index][1]}`
+  return <button type="button" className="icon-button checkin-category-toggle" data-category={filter}
+    aria-label={label} title={`${label}，点击切换至${nextLabel}`} onClick={() => onFilter(next)}>
+    <ListFilter size={16} aria-hidden="true" />
+  </button>
 }
 
 const categoryOptions = <><option value="">未分类</option>{checkinCategories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</>

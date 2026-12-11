@@ -118,8 +118,8 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
     {phoneMode && <nav className="habit-phone-nav" aria-label="手机打卡页面">
       <button type="button" aria-current={phonePage === 'today' ? 'page' : undefined} onClick={() => switchPhonePage('today')}>今日</button>
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
+      {categories?.()}
     </nav>}
-    {categories?.()}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
     {groups ? <div className="habit-summary habit-compact-summary">
       <input type="date" aria-label="看板打卡日期" value={selected} max={todayKey} onChange={event => {
