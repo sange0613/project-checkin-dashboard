@@ -242,6 +242,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
   const [editingId, setEditingId] = useState<string | 'new' | null>(null)
   const [stageEditorOpen, setStageEditorOpen] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   useEffect(() => { if (filterRequest) { setFilter(filterRequest.filter); setQuery(''); setSort('taskEnd'); setSortDirection('asc') } }, [filterRequest])
   const projectListRef = useRef<HTMLDivElement>(null)
   const hydratedProjects = useMemo(() => scheduleProjects(projects,preferences,flowline), [projects,preferences,flowline])
@@ -276,6 +277,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
     else { setSort(next); setSortDirection(defaultDirection) }
   }
   const showDueSoon = () => {
+    setDetailsOpen(true)
     setQuery('')
     setFilter('dueSoon')
     setSort('taskEnd')
@@ -287,7 +289,10 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
     <section className="stage-portfolio-section" aria-label="设计项目管理">
       <div className="stage-portfolio-heading">
         <div><EditableText value={title} ariaLabel="进度视图标题" onSave={onTitleChange} className="stage-portfolio-title" /><p>保留计划排期 · 实际阶段可跟随流程管理</p></div>
-        <button type="button" className="primary-button" onClick={() => setEditingId('new')}><Plus size={15} />新建项目</button>
+        <div className="stage-heading-actions">
+          <button type="button" className="primary-button" onClick={() => setEditingId('new')}><Plus size={15} />新建项目</button>
+          <button type="button" className="icon-button stage-details-toggle" aria-label={detailsOpen ? '收起项目明细' : '展开项目明细'} title={detailsOpen ? '收起项目明细' : '展开项目明细'} aria-expanded={detailsOpen} aria-controls="stage-project-details" onClick={() => setDetailsOpen(open => !open)}><ChevronDown size={16} aria-hidden="true" /></button>
+        </div>
       </div>
 
       {onLink&&<p className="flowline-reader-status">{flowline.status}{flowline.at?` · ${new Date(flowline.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}`:''}{flowline.cached?' · 上次记录':''}<span>含设计项目流程的项目自动显示</span></p>}
@@ -307,6 +312,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
 
       <ProjectGantt projects={visibleProjects} labels={labels} />
 
+      <div id="stage-project-details" hidden={!detailsOpen}>
       <div className="stage-overview">
         <div><strong>{visibleProjects.length}</strong> 个项目 <span>·</span> {active} 个待推进 <span>·</span> {complete} 个已完成</div>
         {(!hydratedProjects.length||hydratedProjects.some(p=>!p.flowline))?<button type="button" onClick={() => setStageEditorOpen(true)}><Pencil size={12} />编辑阶段</button>:<small>阶段随流程清单自动更新</small>}
@@ -331,6 +337,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
         {!visibleProjects.length ? <div className="stage-project-empty"><p>{projects.length ? (filter === 'dueSoon' ? '7天内没有到期项目' : filter === 'active' ? '没有待推进项目' : '没有匹配的项目') : '还没有设计项目'}</p>{projects.length ? <button type="button" onClick={() => { setQuery(''); setFilter('active') }}>查看待推进项目</button> : <button type="button" onClick={() => setEditingId('new')}>添加第一个项目</button>}</div> : null}
       </div>
 
+      </div>
       {editingId ? <ProjectEditor key={editingId} project={editingProject} flowline={flowline} binding={editingProject?readBinding(preferences[linkKey(editingProject.id)]):null} labels={labels} onClose={() => setEditingId(null)} onSave={(draft,binding) => { if(editingProject){onUpdate(editingProject.id,draft);onLink?.(editingProject.id,binding)}else if(binding)onCreate(draft,binding);else onCreate(draft);setEditingId(null) }} onDelete={editingProject ? () => { if (window.confirm(`删除“${editingProject.name}”？`)) { onDelete(editingProject.id); setEditingId(null) } } : undefined} /> : null}
       {stageEditorOpen ? <StageNameEditor labels={labels} onClose={() => setStageEditorOpen(false)} onSave={(nextLabels) => { onLabelsChange(nextLabels); setStageEditorOpen(false) }} /> : null}
     </section>

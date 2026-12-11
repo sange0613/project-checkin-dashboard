@@ -680,7 +680,6 @@ export default function App() {
           })).filter(group => group.projects.length > 0)} /></div>
         </div>
 
-        <CollapsibleSection id="stages" title="阶段与排期">
         <ProjectStageBoard
           flowline={flowline}
           preferences={state.preferences}
@@ -695,7 +694,6 @@ export default function App() {
           onDelete={deleteStageProject}
           onStageChange={setStageProjectStage}
         />
-        </CollapsibleSection>
 
         <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
       </section>

@@ -27,16 +27,22 @@ function renderBoard() {
   return { onCreate, onUpdate, onStageChange }
 }
 
-test('shows the migrated portfolio summary, gantt and project stage list', () => {
+test('shows the summary and gantt while keeping project details collapsed by default', async () => {
   renderBoard()
 
   const summary = screen.getByRole('generic', { name: '项目数据总览' })
   expect(within(summary).getByRole('button', { name: /全部项目.*1.*所有项目/ })).toBeVisible()
   expect(screen.getByRole('region', { name: '项目排期' })).toBeVisible()
+  const toggle = screen.getByRole('button', { name: '展开项目明细' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('generic', { name: '阶段项目列表' })).not.toBeInTheDocument()
+  await userEvent.click(toggle)
   const projectList = screen.getByRole('generic', { name: '阶段项目列表' })
   expect(within(projectList).getByText('住宅设计')).toBeVisible()
   expect(within(projectList).getAllByText('二次方案').find(element => element.tagName === 'SPAN')).toBeVisible()
   expect(within(projectList).getByText('65%')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: '收起项目明细' }))
+  expect(projectList).not.toBeVisible()
 })
 
 test('creates a detailed project from the side editor', async () => {
@@ -56,6 +62,7 @@ test('changes a project stage directly from the progress rail', async () => {
   const user = userEvent.setup()
   const { onStageChange } = renderBoard()
 
+  await user.click(screen.getByRole('button', { name: '展开项目明细' }))
   await user.click(screen.getByRole('button', { name: '将 住宅设计 设为现场施工' }))
   expect(onStageChange).toHaveBeenCalledWith('stage-1', 13)
 })
@@ -64,6 +71,7 @@ test('marks the current task complete from the project editor', async () => {
   const user = userEvent.setup()
   const { onUpdate } = renderBoard()
 
+  await user.click(screen.getByRole('button', { name: '展开项目明细' }))
   await user.click(screen.getByRole('button', { name: '编辑阶段项目 住宅设计' }))
   const editor = screen.getByRole('dialog', { name: '编辑阶段项目' })
   await user.click(within(editor).getByRole('button', { name: '标记当前任务完结' }))
@@ -90,6 +98,7 @@ test('adds and saves a custom stage name', async () => {
     />,
   )
 
+  await user.click(screen.getByRole('button', { name: '展开项目明细' }))
   await user.click(screen.getByRole('button', { name: '编辑阶段' }))
   const editor = screen.getByRole('dialog', { name: '编辑阶段名称' })
   await user.click(within(editor).getByRole('button', { name: '添加阶段名称' }))
@@ -124,6 +133,7 @@ test('hides completed projects by default and locates projects due within seven 
     />,
   )
 
+  await user.click(screen.getByRole('button', { name: '展开项目明细' }))
   const projectList = screen.getByRole('generic', { name: '阶段项目列表' })
   expect(within(projectList).getByText('即将到期')).toBeVisible()
   expect(within(projectList).getByText('稍后到期')).toBeVisible()
@@ -131,6 +141,7 @@ test('hides completed projects by default and locates projects due within seven 
   expect(within(projectList).queryByText('尚未开始')).not.toBeInTheDocument()
   expect(within(projectList).queryByText('服务已完结')).not.toBeInTheDocument()
 
+  await user.click(screen.getByRole('button', { name: '收起项目明细' }))
   await user.click(screen.getByRole('button', { name: /7天内到期.*1.*点击定位/ }))
   expect(within(projectList).getByText('即将到期')).toBeVisible()
   expect(within(projectList).queryByText('稍后到期')).not.toBeInTheDocument()
@@ -178,6 +189,7 @@ test('binds a new schedule to one selected flow and keeps its Gantt while follow
  await user.click(screen.getByRole('button',{name:'新建项目'}));await user.type(screen.getByRole('textbox',{name:'项目名称'}),'联动排期');await user.selectOptions(screen.getByLabelText('阶段进度来源'),'follow');await user.selectOptions(screen.getByLabelText('关联流程项目'),'source');await user.selectOptions(screen.getByLabelText('关联设计清单'),'design');await user.click(screen.getByRole('button',{name:'保存'}));expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({name:'联动排期'}),{projectId:'source',flowId:'design',mode:'follow'});
  rerender(<ProjectStageBoard {...props} projects={[{id:'p',name:'联动排期',stageIndex:0,createdAt:'2026-11-06',designStart:'2026-11-01',designEnd:'2026-12-30'}]} preferences={{'flowline-link:p':JSON.stringify({projectId:'source',flowId:'design',mode:'follow'})}}/>);
  await user.selectOptions(screen.getByLabelText('筛选阶段项目'), 'all');
+ await user.click(screen.getByRole('button',{name:'展开项目明细'}));
  expect(screen.getByRole('region',{name:'项目排期'})).toBeVisible();expect(screen.getByText(/下一项：节点详图/)).toBeVisible();expect(screen.getByRole('button',{name:'深化图纸，当前阶段'})).toBeDisabled();expect(screen.getByRole('link',{name:'打开 联动排期 对应流程'})).toHaveAttribute('href',expect.stringContaining('project=source&flow=design&stage=phase&task=task'));expect(screen.queryByLabelText('阶段图例')).not.toBeInTheDocument();expect(onStageChange).not.toHaveBeenCalled();
  const expand=screen.getByRole('button',{name:/▸ 联动排期/});
  await user.click(expand);
