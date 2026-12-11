@@ -81,6 +81,7 @@ test('imports a unified backup while retaining the existing sync code', async ()
   const file = new File([content], 'unified.json', { type: 'application/json' })
   Object.defineProperty(file, 'text', { value: async () => content })
   try {
+    await userEvent.click(screen.getByText('更多设置', { selector: 'summary' }))
     await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file)
     expect(screen.getByRole('button', { name: '统一备份恢复' })).toBeVisible()
     expect(JSON.parse(localStorage.getItem(TOOL_STORAGE_KEYS.time)!).days).toEqual({ '2026-10-26': [] })
@@ -105,6 +106,7 @@ test('does not import subpages if the dashboard cannot be saved', async () => {
   const file = new File([content], 'full.json', { type: 'application/json' })
   Object.defineProperty(file, 'text', { value: async () => content })
   try {
+    await userEvent.click(screen.getByText('更多设置', { selector: 'summary' }))
     await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file)
     expect(screen.queryByRole('button', { name: '不应覆盖' })).not.toBeInTheDocument()
     expect(localStorage.getItem(TOOL_STORAGE_KEYS.time)).toBeNull()
@@ -386,10 +388,15 @@ test('moves projects up and down and exposes delete directly', async () => {
   expect(screen.getByRole('button', { name: '删除 项目二' })).toBeVisible()
 })
 
-test('shows quiet import and export controls in the footer', () => {
+test('places both backup controls in collapsed More Settings', async () => {
   render(<App />)
-  expect(screen.getByRole('button', { name: '导入数据' })).toBeVisible()
-  expect(screen.getByRole('button', { name: '导出数据' })).toBeVisible()
+  const toggle = screen.getByText('更多设置', { selector: 'summary' })
+  const panel = toggle.closest('details')!
+  expect(panel).not.toHaveAttribute('open')
+  await userEvent.click(toggle)
+  expect(panel).toHaveAttribute('open')
+  expect(within(panel).getByRole('button', { name: '导入数据' })).toBeVisible()
+  expect(within(panel).getByRole('button', { name: '导出数据' })).toBeVisible()
 })
 
 test('switches the web check-in area between the table and habit board', async () => {

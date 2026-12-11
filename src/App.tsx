@@ -626,20 +626,6 @@ export default function App() {
         <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
         <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
         <h2 id="dashboard-settings-title">设置与同步</h2>
-        <footer className="footer-note">
-          <div className="data-transfer">
-            {transferMessage && <span className="transfer-message" role="status">{transferMessage}</span>}
-            <input
-              ref={importInputRef}
-              className="visually-hidden"
-              type="file"
-              accept="application/json,.json"
-              onChange={(event) => loadBackup(event.target.files?.[0])}
-            />
-            <button aria-label="导入数据" onClick={() => importInputRef.current?.click()}><Upload size={13} />导入备份</button>
-            <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
-          </div>
-        </footer>
         <div className="dashboard-settings-disclosures">
           <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
             onClick={() => setDailyToolsOpen(open => !open)}>
@@ -653,6 +639,20 @@ export default function App() {
           </div>
         <details className="dashboard-more-settings" id="dashboard-more-settings">
         <summary className="section-toggle">更多设置<ChevronDown size={13} aria-hidden="true" /></summary>
+        <div className="footer-note">
+          <div className="data-transfer">
+            {transferMessage && <span className="transfer-message" role="status">{transferMessage}</span>}
+            <input
+              ref={importInputRef}
+              className="visually-hidden"
+              type="file"
+              accept="application/json,.json"
+              onChange={(event) => loadBackup(event.target.files?.[0])}
+            />
+            <button aria-label="导入数据" onClick={() => importInputRef.current?.click()}><Upload size={13} />导入备份</button>
+            <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
+          </div>
+        </div>
         <div className="bottom-panels">
           <RecycleBinPanel onRestore={restoreRecycled} />
           <RecoveryPanel state={state} onRestore={next => update(() => next)} />
