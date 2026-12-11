@@ -149,7 +149,10 @@ test('places the daily summary above the check-in views', () => {
   expect(summary.parentElement).toHaveClass('workspace')
   expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
   expect(summary).toHaveClass('stage-summary')
-  expect(summary.nextElementSibling).toHaveClass('web-checkin-views')
+  expect(summary.nextElementSibling).toHaveClass('period-toolbar')
+  const controls = screen.getByRole('navigation', { name: '网页版打卡视图' }).parentElement!
+  expect(within(controls).getByRole('group', { name: '打卡分类' })).toBeVisible()
+  expect(controls.lastElementChild).toContainElement(within(controls).getByRole('button', { name: '回到本月' }))
   expect(within(summary).getAllByRole('button')).toHaveLength(2)
   expect(within(summary).getByRole('button', { name: /已打卡/ })).toBeVisible()
   expect(within(summary).getByRole('button', { name: /未打卡/ })).toBeVisible()

@@ -120,6 +120,17 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-daily-tools .daily-random button { min-height: 58px; }
 .workspace.dashboard-workspace { padding-block: 18px; }
 .dashboard-workspace .period-toolbar { min-height: 0; gap: 10px 18px; margin-bottom: 10px; }
+.dashboard-workspace .period-toolbar { flex-wrap: wrap; }
+.checkin-toolbar-controls { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 5px 12px; min-width: 0; max-width: 100%; margin-inline-start: auto; }
+.checkin-toolbar-controls .web-checkin-views, .checkin-toolbar-controls .checkin-categories { margin-bottom: 0; }
+.checkin-toolbar-controls .checkin-categories { gap: 4px 8px; max-width: 100%; }
+.checkin-toolbar-controls .checkin-categories details { min-width: 0; }
+.checkin-toolbar-controls .web-checkin-views button, .checkin-toolbar-controls .checkin-categories summary, .checkin-toolbar-controls .month-navigation { white-space: nowrap; }
+.checkin-toolbar-controls .month-navigation { margin-inline-start: 4px; }
+@media (max-width: 600px) {
+  .checkin-toolbar-controls { justify-content: flex-start; margin-inline-start: 0; }
+  .checkin-toolbar-controls .month-navigation { margin-inline-start: 0; }
+}
 .dashboard-workspace > .today-summary { margin-bottom: 6px; }
 .dashboard-workspace .project-filter { padding-block: 4px; }
 .dashboard-workspace > #section-stages,
