@@ -281,7 +281,7 @@ export default function App() {
   const stages = scheduleProjects(state.stageProjects,state.preferences||{},flowline)
   const pendingCount = stages.filter(p => !p.taskCompleted && (p.flowline ? !p.flowline.allDone : p.taskStart <= currentDay && p.taskEnd >= currentDay)).length
   const dueCount = stages.filter(p => !p.taskCompleted && p.taskEnd >= currentDay && p.taskEnd <= addStageDays(currentDay, 7)).length
-  const todayCount = state.projects.filter(p => (state.checkins[p.id] ?? []).includes(currentDay)).length
+  const todayCount = state.projects.filter(p => !p.archived && (state.checkins[p.id] ?? []).includes(currentDay)).length
 
   const setView = (view: ViewMode) => {
     setWebCheckinView('table')
@@ -559,11 +559,14 @@ export default function App() {
           </div>
         )}
 
-        <nav className="today-summary" aria-label="今日摘要">
-          <button onClick={() => showCheckins('all')}>今日打卡 {todayCount}</button>
-          <button onClick={() => showCheckins('unchecked')}>未打卡 {state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</button>
-          <button onClick={() => showStages('active')}>待推进 {pendingCount}</button>
-          <button onClick={() => showStages('dueSoon')}>7天内到期 {dueCount}</button>
+        <header className="stage-portfolio-heading checkin-overview-heading">
+          <h2 className="stage-portfolio-title">今日打卡</h2>
+        </header>
+        <nav className="today-summary stage-summary" aria-label="今日摘要">
+          <button type="button" onClick={() => showCheckins('all')}><span>已打卡</span><strong>{todayCount}</strong></button>
+          <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
+          <button type="button" onClick={() => showStages('active')}><span>待推进</span><strong>{pendingCount}</strong></button>
+          <button type="button" onClick={() => showStages('dueSoon')}><span>7天内到期</span><strong>{dueCount}</strong></button>
         </nav>
         <nav className="web-checkin-views" aria-label="网页版打卡视图">
           <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>

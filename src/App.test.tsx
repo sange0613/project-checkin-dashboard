@@ -147,6 +147,8 @@ test('places the daily summary above the check-in views', () => {
   render(<App />)
   const summary = screen.getByRole('navigation', { name: '今日摘要' })
   expect(summary.parentElement).toHaveClass('workspace')
+  expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
+  expect(summary).toHaveClass('stage-summary')
   expect(summary.nextElementSibling).toHaveClass('web-checkin-views')
   expect(within(summary).getAllByRole('button')).toHaveLength(4)
 })
