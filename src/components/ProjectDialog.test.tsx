@@ -9,5 +9,5 @@ test('Chinese composition confirmation does not submit a new project', () => {
   fireEvent.keyDown(name, { key: 'Enter', isComposing: true, keyCode: 229 })
   expect(create).not.toHaveBeenCalled()
   fireEvent.keyDown(name, { key: 'Enter' })
-  expect(create).toHaveBeenCalledWith('住宅设计')
+  expect(create).toHaveBeenCalledWith('住宅设计', '')
 })
