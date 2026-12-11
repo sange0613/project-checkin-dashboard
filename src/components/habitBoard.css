@@ -114,6 +114,7 @@
 .phone-checkin .habit-heading { flex-wrap: wrap; gap: 2px 6px; margin-bottom: 4px; }
 .phone-checkin .habit-heading-actions { gap: 2px; }
 .phone-checkin .habit-heading-actions button { min-height: 44px; }
+.habit-board .habit-settings-button { display: grid; place-items: center; }
 .habit-phone-nav { display: flex; gap: 4px; margin-bottom: 5px; }
 .habit-phone-nav button { min-height: 44px; padding-inline: 12px; border-radius: 8px; font-size: 13px; }
 .habit-phone-nav button[aria-current="page"] { background: var(--habit-soft); font-weight: 700; }

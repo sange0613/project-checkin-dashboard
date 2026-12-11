@@ -7,6 +7,8 @@ import { TOOL_STORAGE_KEYS } from './sync/toolStorage'
 
 beforeEach(() => localStorage.clear())
 
+const openSettings = () => userEvent.click(screen.getByRole('button', { name: '设置与同步' }))
+
 test('opens the phone check-in board first and shares check-ins with the full dashboard', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('pointer: coarse'), addEventListener() {}, removeEventListener() {},
@@ -19,6 +21,9 @@ test('opens the phone check-in board first and shares check-ins with the full da
     render(<App />)
     expect(screen.queryByRole('navigation', { name: '页面分区' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
+    await openSettings()
+    expect(screen.getByRole('dialog', { name: '设置与同步' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: '关闭设置' }))
     expect(screen.queryByRole('group', { name: '本周日期' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /晨读 .* 打卡$/ }))
     await userEvent.click(screen.getByRole('button', { name: '记录' }))
@@ -60,6 +65,8 @@ test('restores one deleted project without reverting changes to other projects',
     const input = screen.getByRole('textbox', { name: '保留项目名称' })
     await userEvent.clear(input)
     await userEvent.type(input, '保留新名称{Enter}')
+    await openSettings()
+    await userEvent.click(screen.getByText('更多设置', { selector: 'summary' }))
     await userEvent.click(screen.getByText(/回收站/, { selector: 'summary' }))
     await userEvent.click(screen.getByRole('button', { name: '恢复 误删项目' }))
     expect(screen.getByRole('button', { name: '误删项目' })).toBeVisible()
@@ -81,6 +88,7 @@ test('imports a unified backup while retaining the existing sync code', async ()
   const file = new File([content], 'unified.json', { type: 'application/json' })
   Object.defineProperty(file, 'text', { value: async () => content })
   try {
+    await openSettings()
     await userEvent.click(screen.getByText('更多设置', { selector: 'summary' }))
     await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file)
     expect(screen.getByRole('button', { name: '统一备份恢复' })).toBeVisible()
@@ -106,6 +114,7 @@ test('does not import subpages if the dashboard cannot be saved', async () => {
   const file = new File([content], 'full.json', { type: 'application/json' })
   Object.defineProperty(file, 'text', { value: async () => content })
   try {
+    await openSettings()
     await userEvent.click(screen.getByText('更多设置', { selector: 'summary' }))
     await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file)
     expect(screen.queryByRole('button', { name: '不应覆盖' })).not.toBeInTheDocument()
@@ -180,6 +189,7 @@ test('pins hides restores and filters checkin projects', async () => {
 
 test('keeps both daily tools behind one collapsed settings button', async () => {
   const { unmount } = render(<App />)
+  await openSettings()
   const toggle = screen.getByRole('button', { name: '今日随机与不为清单' })
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByRole('region', { name: '不为清单' })).not.toBeInTheDocument()
@@ -188,6 +198,7 @@ test('keeps both daily tools behind one collapsed settings button', async () => 
   expect(screen.getByRole('region', { name: '不为清单' })).toBeVisible()
   unmount()
   render(<App />)
+  await openSettings()
   expect(screen.getByRole('button', { name: '今日随机与不为清单' })).toHaveAttribute('aria-expanded', 'false')
 })
 
@@ -201,6 +212,7 @@ test('renders the default editable page title', () => {
 test('edits six not-doing list items below the random panel', async () => {
   const user = userEvent.setup()
   render(<App />)
+  await openSettings()
   await user.click(screen.getByRole('button', { name: '今日随机与不为清单' }))
   const list = screen.getByRole('region', { name: '不为清单' })
   const inputs = within(list).getAllByRole('textbox')
@@ -215,6 +227,8 @@ test('sets and displays the goal progress above the random panel', async () => {
   const progress = screen.getByRole('region', { name: '目标进度' })
   expect(within(progress).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0%')
 
+  await openSettings()
+  await user.click(screen.getByText('更多设置', { selector: 'summary' }))
   await user.click(screen.getByText('设置进度'))
   const total = screen.getByRole('spinbutton', { name: '总数' })
   const current = screen.getByRole('spinbutton', { name: '目前数字' })
@@ -350,13 +364,15 @@ test('opens the layout tool inside the integrated workspace for suite synchroniz
   expect(within(screen.getByRole('region', { name: '综合工具' })).getByTitle('字间排版')).toHaveAttribute('src', 'https://sange0613.github.io/zijian-text-layout/records/?suite=1')
 })
 
-test('exposes the original sync code settings inside the todo workspace', async () => {
+test('opens the shared sync settings from the todo toolbar', async () => {
   render(<App />)
   await userEvent.click(screen.getByRole('button', { name: '待办看板' }))
   const tools = screen.getByRole('region', { name: '综合工具' })
-  await userEvent.click(within(tools).getByRole('button', { name: '展开同步设置' }))
-  expect(within(tools).getByRole('textbox', { name: '同步码' })).toBeVisible()
-  expect(within(tools).getByRole('button', { name: '连接' })).toBeVisible()
+  await userEvent.click(within(tools).getByRole('button', { name: '设置与同步' }))
+  const settings = within(screen.getByRole('dialog', { name: '设置与同步' }))
+  await userEvent.click(settings.getByRole('button', { name: '展开同步设置' }))
+  expect(settings.getByRole('textbox', { name: '同步码' })).toBeVisible()
+  expect(settings.getByRole('button', { name: '连接' })).toBeVisible()
 })
 
 test('opens the packaged time journal from the standalone document without separate files', async () => {
@@ -400,6 +416,7 @@ test('moves projects up and down and exposes delete directly', async () => {
 
 test('places both backup controls in collapsed More Settings', async () => {
   render(<App />)
+  await openSettings()
   const toggle = screen.getByText('更多设置', { selector: 'summary' })
   const panel = toggle.closest('details')!
   expect(panel).not.toHaveAttribute('open')
@@ -462,6 +479,8 @@ test('manages projects and shows category badges from the same panel', async () 
 test('keeps sync settings collapsed until requested', async () => {
   const user = userEvent.setup()
   render(<App />)
+  expect(screen.queryByRole('region', { name: '数据同步' })).not.toBeInTheDocument()
+  await openSettings()
   const sync = screen.getByRole('region', { name: '数据同步' })
   expect(within(sync).queryByRole('textbox', { name: '同步码' })).not.toBeInTheDocument()
   await user.click(within(sync).getByRole('button', { name: '展开同步设置' }))

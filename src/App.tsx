@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, Plus, Search, Sun, Upload, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, Plus, Search, Settings, Sun, Upload, X } from 'lucide-react'
 import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
@@ -57,12 +57,12 @@ type IntegratedToolWorkspaceProps = {
   dataRevision: number
   syncMessage: string
   syncCode: string
-  syncControls?: ReactNode
+  onSettings: () => void
   onSelect: (toolId: IntegratedToolId) => void
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncMessage, syncCode, syncControls, onSelect, onClose }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncMessage, syncCode, onSettings, onSelect, onClose }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
@@ -100,7 +100,6 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   return (
     <section className={`integrated-workspace${activeToolId === 'time' ? ' time-workspace' : ''}${activeToolId === 'thoughts' && thoughtsExpanded ? ' thoughts-expanded' : ''}`} aria-label="综合工具">
       {activeToolId === 'text' ? <p className="integrated-template-sync" role="status">模板库 · {syncMessage}</p> : null}
-      {activeToolId === 'todo' ? <div className="integrated-sync-settings">{syncControls}</div> : null}
       <header className="integrated-toolbar">
         <nav className="integrated-tabs" aria-label="综合工具切换">
           {integratedTools.map((tool) => (
@@ -117,6 +116,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
           ))}
         </nav>
         <div className="integrated-toolbar-actions">
+          <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={onSettings}><Settings size={17} aria-hidden="true" /></button>
           {!(activeTool.id === 'time' && standaloneJournal) && <a className="icon-button" href={activeTool.url} target="_blank" rel="noopener noreferrer" aria-label={`在新标签页打开${activeTool.name}`} title="在新标签页打开">
             <ExternalLink size={16} />
           </a>}
@@ -171,6 +171,7 @@ export default function App() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
+  const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
@@ -478,139 +479,26 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  if (phoneScreen && !showFullDashboard && !activeToolId) return (
-    <main className="phone-checkin">
-      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} categories={renderCategories}
-        status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
-      <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
-      {undoNotice}
-    </main>
-  )
+  function openSettings() {
+    const dialog = settingsDialogRef.current
+    if (!dialog || dialog.open) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }
 
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <EditableText value={state.title} ariaLabel="页面标题" onSave={(title) => update((current) => ({ ...current, title }))} className="page-title" />
-        <nav className="view-switcher" aria-label="时间视图">
-          {([['day', '每日'], ['week', '每周'], ['month', '每月']] as const).map(([mode, label]) => (
-            <button key={mode} className={state.view === mode ? 'active' : ''} aria-pressed={state.view === mode} onClick={() => setView(mode)}>{label}</button>
-          ))}
-        </nav>
-        <div className="top-actions">
-          <ShortcutBar onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
-          <button className="icon-button" aria-label={actualTheme === 'dark' ? '切换白天模式' : '切换夜晚模式'} onClick={toggleTheme}>
-            {actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-          <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
-          <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
-        </div>
-      </header>
-      {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">
-        <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
-      </nav>}
-      {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
-      {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
-        onAddShortcut={shortcut => update(current => {
-          const links = readShortcuts(current.shortcutConfig)
-          return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
-        })}
-        config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onOpen={openIntegratedTool} />}
-      {activeToolId ? (
-        <IntegratedToolWorkspace
-          activeToolId={activeToolId}
-          loadedToolIds={loadedToolIds}
-          dataRevision={suiteSync.toolDataRevision}
-          syncMessage={suiteSync.connectedCode ? syncSummary : '请连接原同步码，即可自动同步'}
-          syncCode={suiteSync.connectedCode}
-          syncControls={!desktopLocalOnly ? <SuiteSyncPanel
-            code={suiteSync.codeInput} connected={Boolean(suiteSync.connectedCode)}
-            status={suiteSync.status} message={suiteSync.message} lastSyncedAt={suiteSync.lastSyncedAt} pendingCount={suiteSync.pendingCount}
-            onCodeChange={suiteSync.setCodeInput} onConnect={() => suiteSync.connect()}
-            onCreate={suiteSync.createAndConnect} onDisconnect={suiteSync.disconnect}
-          /> : <p className="integrated-template-sync">待办看板 · 仅保存在当前设备</p>}
-          onSelect={openIntegratedTool}
-          onClose={() => setActiveToolId(null)}
-        />
-      ) : (
-        <>
-          <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
-        {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
-        {searchOpen && webCheckinView === 'table' && (
-          <div className="search-bar">
-            <Search size={16} />
-            <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
-          </div>
-        )}
+  function closeSettings() {
+    const dialog = settingsDialogRef.current
+    if (typeof dialog?.close === 'function') dialog.close()
+    else dialog?.removeAttribute('open')
+  }
 
-        <header className="stage-portfolio-heading checkin-overview-heading">
-          <h2 className="stage-portfolio-title">今日打卡</h2>
-        </header>
-        <nav className="today-summary stage-summary" aria-label="今日摘要">
-          <button type="button" onClick={() => showCheckins('all')}><span>已打卡</span><strong>{todayCount}</strong></button>
-          <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
-        </nav>
-        <div className="period-toolbar">
-          <div hidden={webCheckinView !== 'table'}>
-            <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
-            <h1>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
-            <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
-          </div>
-          <div className="checkin-toolbar-controls">
-            <nav className="web-checkin-views" aria-label="网页版打卡视图">
-              <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
-              <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
-            </nav>
-            {renderCategories(true)}
-          {webCheckinView === 'table' && state.view === 'day' && (
-            <div className="month-navigation">
-              <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
-              <button className="today-button" onClick={() => update((current) => ({ ...current, anchorDate: today.toISOString() }))}>回到本月</button>
-              <button className="icon-button" aria-label="下一个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
-            </div>
-          )}
-          {webCheckinView === 'table' && state.view !== 'day' && (
-            <div className="intensity-legend"><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
-          )}
-          </div>
-        </div>
-
-        <div hidden={webCheckinView !== 'table'}>
-        <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
-        <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
-        {!visibleProjects.length && (
-          <div className="empty-state">
-            <div className="empty-mark">日</div>
-            <h2>{state.projects.length ? '当前筛选下没有项目' : '从第一个项目开始'}</h2>
-            <p>{state.projects.length ? '可切换“全部”或“已隐藏”查看。' : '建立项目，然后每天轻点一下。'}</p>
-            {!state.projects.length && <button className="primary-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加项目</button>}
-          </div>
-        )}
-        </div>
-        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
-          groups={([...checkinCategories, ['', '未分类']] as const).map(([id, label]) => ({
-            label, projects: habitProps.projects.filter(project => categoryOf(project.id) === id),
-          })).filter(group => group.projects.length > 0)} /></div>
-
-        <CollapsibleSection id="stages" title="阶段与排期">
-        <ProjectStageBoard
-          flowline={flowline}
-          preferences={state.preferences}
-          onLink={bindFlowline}
-          title={state.stageBoardTitle}
-          labels={state.stageLabels}
-          projects={state.stageProjects}
-          onTitleChange={renameStageBoard}
-          onLabelsChange={renameStageLabels}
-          onCreate={addStageProject}
-          onUpdate={updateStageProject}
-          onDelete={deleteStageProject}
-          onStageChange={setStageProjectStage}
-        />
-        </CollapsibleSection>
-
-        <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
-        <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
-        <h2 id="dashboard-settings-title">设置与同步</h2>
+  const settingsDialog = (
+    <dialog ref={settingsDialogRef} className="dashboard-settings settings-drawer" aria-labelledby="dashboard-settings-title" onClick={event => {
+      if (event.target !== event.currentTarget) return
+      const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) closeSettings()
+    }}>
+      <header className="settings-drawer-heading"><h2 id="dashboard-settings-title">设置与同步</h2><button type="button" className="icon-button" aria-label="关闭设置" onClick={closeSettings}><X size={17} aria-hidden="true" /></button></header>
         <div className="dashboard-settings-disclosures">
           <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
             onClick={() => setDailyToolsOpen(open => !open)}>
@@ -668,12 +556,143 @@ export default function App() {
           onCreate={suiteSync.createAndConnect}
           onDisconnect={suiteSync.disconnect}
         /> : null}
-        </section>
+    </dialog>
+  )
+
+  if (phoneScreen && !showFullDashboard && !activeToolId) return (
+    <main className="phone-checkin">
+      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onOpenSettings={openSettings} categories={renderCategories}
+        status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
+      <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
+      {settingsDialog}
+      {undoNotice}
+    </main>
+  )
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <EditableText value={state.title} ariaLabel="页面标题" onSave={(title) => update((current) => ({ ...current, title }))} className="page-title" />
+        <nav className="view-switcher" aria-label="时间视图">
+          {([['day', '每日'], ['week', '每周'], ['month', '每月']] as const).map(([mode, label]) => (
+            <button key={mode} className={state.view === mode ? 'active' : ''} aria-pressed={state.view === mode} onClick={() => setView(mode)}>{label}</button>
+          ))}
+        </nav>
+        <div className="top-actions">
+          <ShortcutBar onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
+          <button className="icon-button" aria-label={actualTheme === 'dark' ? '切换白天模式' : '切换夜晚模式'} onClick={toggleTheme}>
+            {actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
+          <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
+          {!activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
+        </div>
+      </header>
+      {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">
+        <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
+      </nav>}
+      {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
+      {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
+        onAddShortcut={shortcut => update(current => {
+          const links = readShortcuts(current.shortcutConfig)
+          return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
+        })}
+        config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onOpen={openIntegratedTool} />}
+      {activeToolId ? (
+        <IntegratedToolWorkspace
+          activeToolId={activeToolId}
+          loadedToolIds={loadedToolIds}
+          dataRevision={suiteSync.toolDataRevision}
+          syncMessage={suiteSync.connectedCode ? syncSummary : '请连接原同步码，即可自动同步'}
+          syncCode={suiteSync.connectedCode}
+          onSettings={openSettings}
+          onSelect={openIntegratedTool}
+          onClose={() => setActiveToolId(null)}
+        />
+      ) : (
+        <>
+          <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
+        {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
+        {searchOpen && webCheckinView === 'table' && (
+          <div className="search-bar">
+            <Search size={16} />
+            <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+          </div>
+        )}
+
+        <header className="stage-portfolio-heading checkin-overview-heading">
+          <h2 className="stage-portfolio-title">今日打卡</h2>
+        </header>
+        <nav className="today-summary stage-summary" aria-label="今日摘要">
+          <button type="button" onClick={() => showCheckins('all')}><span>已打卡</span><strong>{todayCount}</strong></button>
+          <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
+        </nav>
+        <div className="period-toolbar">
+          <div hidden={webCheckinView !== 'table'}>
+            <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
+            <h1>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
+            <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { openSettings(); const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
+          </div>
+          <div className="checkin-toolbar-controls">
+            <nav className="web-checkin-views" aria-label="网页版打卡视图">
+              <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
+              <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
+            </nav>
+            {renderCategories(true)}
+          {webCheckinView === 'table' && state.view === 'day' && (
+            <div className="month-navigation">
+              <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
+              <button className="today-button" onClick={() => update((current) => ({ ...current, anchorDate: today.toISOString() }))}>回到本月</button>
+              <button className="icon-button" aria-label="下一个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
+            </div>
+          )}
+          {webCheckinView === 'table' && state.view !== 'day' && (
+            <div className="intensity-legend"><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
+          )}
+          </div>
+        </div>
+
+        <div hidden={webCheckinView !== 'table'}>
+        <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
+        <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
+        {!visibleProjects.length && (
+          <div className="empty-state">
+            <div className="empty-mark">日</div>
+            <h2>{state.projects.length ? '当前筛选下没有项目' : '从第一个项目开始'}</h2>
+            <p>{state.projects.length ? '可切换“全部”或“已隐藏”查看。' : '建立项目，然后每天轻点一下。'}</p>
+            {!state.projects.length && <button className="primary-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加项目</button>}
+          </div>
+        )}
+        </div>
+        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
+          groups={([...checkinCategories, ['', '未分类']] as const).map(([id, label]) => ({
+            label, projects: habitProps.projects.filter(project => categoryOf(project.id) === id),
+          })).filter(group => group.projects.length > 0)} /></div>
+
+        <CollapsibleSection id="stages" title="阶段与排期">
+        <ProjectStageBoard
+          flowline={flowline}
+          preferences={state.preferences}
+          onLink={bindFlowline}
+          title={state.stageBoardTitle}
+          labels={state.stageLabels}
+          projects={state.stageProjects}
+          onTitleChange={renameStageBoard}
+          onLabelsChange={renameStageLabels}
+          onCreate={addStageProject}
+          onUpdate={updateStageProject}
+          onDelete={deleteStageProject}
+          onStageChange={setStageProjectStage}
+        />
+        </CollapsibleSection>
+
+        <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
       </section>
         </>
       )}
 
       <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
+      {settingsDialog}
       {undoNotice}
     </main>
   )

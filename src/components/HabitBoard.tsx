@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, Circle, Dumbbell, Flower2, X } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, Circle, Dumbbell, Flower2, Settings, X } from 'lucide-react'
 import { getMonthDays, getWeekPeriods, toDateKey, type DateItem } from '../domain/dateRanges'
 import type { Project } from '../domain/types'
 import { HabitStats } from './HabitStats'
@@ -15,6 +15,7 @@ type Props = {
   onToggle: (projectId: string, date: string) => void
   phoneMode?: boolean
   onOpenDashboard?: () => void
+  onOpenSettings?: () => void
   status?: ReactNode
   categories?: (manage: boolean) => ReactNode
   groups?: { label: string; projects: Project[] }[]
@@ -45,7 +46,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, status, categories, groups, categoryOf }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onOpenSettings, status, categories, groups, categoryOf }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -111,6 +112,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
           <button type="button" aria-pressed={theme === 'mono'} onClick={() => changeTheme('mono')}>黑白</button>
         </div>
         {onOpenDashboard && <button type="button" className="habit-overview" onClick={onOpenDashboard}>完整版</button>}
+        {onOpenSettings && <button type="button" className="habit-overview habit-settings-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={onOpenSettings}><Settings size={17} aria-hidden="true" /></button>}
       </div>
     </header>
     {phoneMode && <nav className="habit-phone-nav" aria-label="手机打卡页面">
