@@ -592,14 +592,12 @@ export default function App() {
             {actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
           <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
-          <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
           {!activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
         </div>
       </header>
       {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">
         <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
       </nav>}
-      {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
         config={state.preferences?.launchBoard} recentShortcut={recentLaunchShortcut} onOpen={openIntegratedTool} />}
       {activeToolId ? (
@@ -684,6 +682,7 @@ export default function App() {
           onStageChange={setStageProjectStage}
         />
 
+        <GoalProgress current={state.progressCurrent} total={state.progressTotal} />
         <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
       </section>
         </>

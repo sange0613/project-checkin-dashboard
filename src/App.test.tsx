@@ -8,6 +8,14 @@ import { TOOL_STORAGE_KEYS } from './sync/toolStorage'
 beforeEach(() => localStorage.clear())
 
 const openSettings = () => userEvent.click(screen.getByRole('button', { name: '设置与同步' }))
+async function addCheckinProject(name: string) {
+  await openSettings()
+  await userEvent.click(screen.getByText('管理分类', { selector: 'summary' }))
+  await userEvent.click(screen.getByRole('button', { name: /新增打卡项目/ }))
+  await userEvent.type(screen.getByRole('textbox', { name: '项目名称' }), name)
+  await userEvent.click(screen.getByRole('button', { name: '创建' }))
+  await userEvent.click(screen.getByRole('button', { name: '关闭设置' }))
+}
 
 test('opens the phone check-in board first and shares check-ins with the full dashboard', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -149,9 +157,7 @@ test('keeps the page usable and exposes backup export when primary storage is fu
     render(<App />)
     expect(screen.getByRole('alert')).toHaveTextContent(/保存|存储空间/)
     expect(within(screen.getByRole('alert')).getByRole('button', { name: '导出备份' })).toBeVisible()
-    await userEvent.click(screen.getByRole('button', { name: '新项目' }))
-    await userEvent.type(screen.getByRole('textbox', { name: '项目名称' }), '未保存项目')
-    await userEvent.click(screen.getByRole('button', { name: '创建' }))
+    await addCheckinProject('未保存项目')
     expect(screen.getByTestId('project-name')).toHaveTextContent('未保存项目')
   } finally { spy.mockRestore() }
 })
@@ -220,10 +226,11 @@ test('edits six not-doing list items below the random panel', async () => {
   expect(inputs[0]).toHaveValue('不刷短视频')
 })
 
-test('sets and displays the goal progress above the random panel', async () => {
+test('sets and displays the goal progress above check-in activity', async () => {
   const user = userEvent.setup()
   render(<App />)
   const progress = screen.getByRole('region', { name: '目标进度' })
+  expect(progress.nextElementSibling).toHaveAttribute('id', 'section-activity')
   expect(within(progress).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0%')
 
   await openSettings()
@@ -256,9 +263,8 @@ test('edits the title and creates a project', async () => {
   await user.type(screen.getByRole('textbox', { name: '页面标题' }), '六月计划{Enter}')
   expect(screen.getByText('六月计划')).toBeVisible()
 
-  await user.click(screen.getByRole('button', { name: '新项目' }))
-  await user.type(screen.getByRole('textbox', { name: '项目名称' }), '官网重构')
-  await user.click(screen.getByRole('button', { name: '创建' }))
+  expect(screen.queryByRole('button', { name: /^新项目$/ })).not.toBeInTheDocument()
+  await addCheckinProject('官网重构')
   expect(screen.getByRole('button', { name: '官网重构' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: '习惯看板' }))
   expect(screen.getByRole('button', { name: /官网重构 .* 打卡$/ })).toBeVisible()
@@ -399,9 +405,7 @@ test('moves projects up and down and exposes delete directly', async () => {
   render(<App />)
 
   for (const name of ['项目一', '项目二']) {
-    await user.click(screen.getByRole('button', { name: '新项目' }))
-    await user.type(screen.getByRole('textbox', { name: '项目名称' }), name)
-    await user.click(screen.getByRole('button', { name: '创建' }))
+    await addCheckinProject(name)
   }
 
   const namesBefore = screen.getAllByTestId('project-name').map((item) => item.textContent)
