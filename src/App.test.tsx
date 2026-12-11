@@ -414,6 +414,29 @@ test('switches the web check-in area between the table and habit board', async (
   expect(screen.queryByText('管理进度项目')).not.toBeInTheDocument()
 })
 
+test('manages projects and shows category badges from the same panel', async () => {
+  const initial = createInitialState()
+  initial.projects = [{ id: 'a', name: '晨读', createdAt: '', archived: false }]
+  initial.preferences = { 'checkinCategory:a': 'life' }
+  localStorage.setItem('project-checkins', JSON.stringify({ version: 1, state: initial }))
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  try {
+    render(<App />)
+    const user = userEvent.setup()
+    expect(within(screen.getByTestId('project-name-cell')).getByText('生活')).toBeVisible()
+    await user.click(screen.getByText('管理分类'))
+    const manager = within(screen.getByRole('group', { name: '管理打卡项目' }))
+    await user.click(manager.getByRole('button', { name: '晨读' }))
+    const input = manager.getByRole('textbox', { name: '修改 晨读 名称' })
+    await user.clear(input)
+    await user.type(input, '阅读{Enter}')
+    expect(within(screen.getByTestId('project-name-cell')).getByText('阅读')).toBeVisible()
+    await user.click(manager.getByRole('button', { name: '从分类管理删除 阅读' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(screen.queryByTestId('project-name-cell')).not.toBeInTheDocument()
+  } finally { confirm.mockRestore() }
+})
+
 test('keeps sync settings collapsed until requested', async () => {
   const user = userEvent.setup()
   render(<App />)

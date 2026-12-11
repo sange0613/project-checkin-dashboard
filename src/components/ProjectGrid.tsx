@@ -4,6 +4,7 @@ import { getIntensity, getPeriodRatio } from '../domain/aggregation'
 import { getMonthDays, getMonthPeriods, getWeekPeriods, toDateKey, type Period } from '../domain/dateRanges'
 import type { Project, ViewMode } from '../domain/types'
 import { EditableText } from './EditableText'
+import { CheckinCategoryBadge, type CheckinCategory } from './CheckinCategories'
 
 type Props = {
   view: ViewMode
@@ -19,6 +20,7 @@ type Props = {
   onPin?: (id: string) => void
   onArchive?: (id: string) => void
   onReorder?: (from: string, to: string) => void
+  categoryOf?: (id: string) => CheckinCategory | ''
 }
 
 const weekday = ['日', '一', '二', '三', '四', '五', '六']
@@ -29,7 +31,7 @@ function AggregateCell({ period, checked }: { period: Period; checked: Set<strin
   return <div className="aggregate-cell" data-intensity={intensity} title={`${Math.round(ratio * 100)}%`} />
 }
 
-export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle, onRename, onMove, onDelete, pinnedIds = [], onPin, onArchive, onReorder }: Props) {
+export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle, onRename, onMove, onDelete, pinnedIds = [], onPin, onArchive, onReorder, categoryOf }: Props) {
   const [hovered, setHovered] = useState<{ projectId: string; dateKey: string } | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
   const menuProject = projects.find(project => project.id === menuId)
@@ -71,6 +73,7 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
               <div className={`project-name-cell ${hovered?.projectId === project.id ? 'hover-row' : ''}`} data-testid="project-name-cell" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = event.dataTransfer.getData('text/project-id'); if (projects.some(p => p.id === from) && from !== project.id) onReorder?.(from, project.id) }}>
                 <i className="project-dot" draggable={Boolean(onReorder)} title="拖动排序，也可使用上移下移按钮" onDragStart={event => event.dataTransfer.setData('text/project-id', project.id)} />
                 {view === 'day' && <span className="month-count" aria-label={`${project.name}本月打卡`}>{monthCount}/{days.length}</span>}
+                <CheckinCategoryBadge category={categoryOf?.(project.id)} />
                 <span data-testid="project-name" className="project-name-wrap">
                   <EditableText value={project.name} ariaLabel={`${project.name}名称`} onSave={(name) => onRename(project.id, name)} className="project-name" />
                 </span>

@@ -3,6 +3,7 @@ import { BookOpen, Check, ChevronLeft, ChevronRight, Circle, Dumbbell, Flower2, 
 import { getMonthDays, getWeekPeriods, toDateKey, type DateItem } from '../domain/dateRanges'
 import type { Project } from '../domain/types'
 import { HabitStats } from './HabitStats'
+import { CheckinCategoryBadge, type CheckinCategory } from './CheckinCategories'
 import './habitBoard.css'
 
 const THEME_KEY = 'project-habit-board-theme'
@@ -14,10 +15,10 @@ type Props = {
   onToggle: (projectId: string, date: string) => void
   phoneMode?: boolean
   onOpenDashboard?: () => void
-  onAddProject?: () => void
   status?: ReactNode
   categories?: (manage: boolean) => ReactNode
   groups?: { label: string; projects: Project[] }[]
+  categoryOf?: (id: string) => CheckinCategory | ''
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -44,7 +45,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status, categories, groups }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, status, categories, groups, categoryOf }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -115,7 +116,6 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
     {phoneMode && <nav className="habit-phone-nav" aria-label="手机打卡页面">
       <button type="button" aria-current={phonePage === 'today' ? 'page' : undefined} onClick={() => switchPhonePage('today')}>今日</button>
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
-      {!todayOnly && onAddProject && <button type="button" onClick={onAddProject}>＋ 新增打卡项目</button>}
     </nav>}
     {categories?.(!todayOnly)}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
@@ -143,7 +143,8 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
     {(groups ?? [{ label: '', projects }]).map(group => {
       const cards = group.projects.map(item => {
         const dates = new Set(checkins[item.id])
-        const label = <><span className="habit-icon"><HabitIcon name={item.name} /></span><strong>{item.name}</strong></>
+        const category = categoryOf?.(item.id)
+        const label = <>{category ? <CheckinCategoryBadge category={category} /> : <span className="habit-icon"><HabitIcon name={item.name} /></span>}<strong>{item.name}</strong></>
         if (todayOnly) {
           const done = dates.has(todayKey)
           return <button key={item.id} type="button" className="habit-card habit-tap-card" aria-pressed={done}
