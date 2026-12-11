@@ -93,6 +93,11 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-jumps a { display: inline-flex; align-items: center; min-height: 38px; color: inherit; text-decoration: none; font-size: 12px; }
 .dashboard-jumps a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .dashboard-today { border-bottom: 1px solid #8883; }
+.web-checkin-views { display: flex; gap: 4px; margin-bottom: 7px; }
+.web-checkin-views button { min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.web-checkin-views button[aria-pressed="true"] { background: #8882; border-color: #8883; font-weight: 700; }
+.web-habit-view > .habit-board { margin-top: 10px; }
+@media (pointer: coarse) { .web-checkin-views button { min-height: 44px; } }
 .phone-dashboard-switch { padding: 4px 18px; border-bottom: 1px solid #8883; }
 .phone-dashboard-switch button { min-height: 44px; }
 .dashboard-workspace > #section-stages,

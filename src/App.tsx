@@ -170,6 +170,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => ({ ...repository.load(), anchorDate: new Date().toISOString() }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
@@ -266,9 +267,10 @@ export default function App() {
   ).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))
   const setPreference = (key: string, value: string | number | boolean) => update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }))
   const showCheckins = (filter: 'all' | 'unchecked') => {
+    setWebCheckinView('table')
     setProjectFilter(filter); setQuery('')
     update(current => ({ ...current, view: 'day', anchorDate: today.toISOString() }))
-    document.getElementById('checkin-projects')?.scrollIntoView?.({ behavior: 'smooth' })
+    requestAnimationFrame(() => document.getElementById('checkin-projects')?.scrollIntoView?.({ behavior: 'smooth' }))
   }
   const showStages = (filter: 'active' | 'dueSoon') => {
     window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))
@@ -280,7 +282,10 @@ export default function App() {
   const dueCount = stages.filter(p => !p.taskCompleted && p.taskEnd >= currentDay && p.taskEnd <= addStageDays(currentDay, 7)).length
   const todayCount = state.projects.filter(p => (state.checkins[p.id] ?? []).includes(currentDay)).length
 
-  const setView = (view: ViewMode) => update((current) => ({ ...current, view }))
+  const setView = (view: ViewMode) => {
+    setWebCheckinView('table')
+    update((current) => ({ ...current, view }))
+  }
   const moveMonth = (delta: number) => {
     const next = new Date(anchor.getFullYear(), anchor.getMonth() + delta, 1)
     update((current) => ({ ...current, anchorDate: next.toISOString() }))
@@ -503,7 +508,7 @@ export default function App() {
           <button className="icon-button" aria-label={actualTheme === 'dark' ? '切换白天模式' : '切换夜晚模式'} onClick={toggleTheme}>
             {actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <button className="icon-button" aria-label={searchOpen ? '关闭搜索' : '搜索项目'} onClick={() => setSearchOpen((value) => !value)}>{searchOpen ? <X size={17} /> : <Search size={17} />}</button>
+          <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
           <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
         </div>
       </header>
@@ -537,9 +542,9 @@ export default function App() {
         <>
           <nav className="dashboard-jumps" aria-label="页面分区">
             <a href="#dashboard-today">今日</a>
-            <a href="#dashboard-checkins">项目打卡</a>
+            <a href="#dashboard-checkins" onClick={() => setWebCheckinView('table')}>项目打卡</a>
             <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>
-            <a href="#habit-board">习惯看板</a>
+            <a href="#dashboard-checkins" onClick={() => setWebCheckinView('habits')}>习惯看板</a>
             <a href="#section-activity" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'activity' }))}>打卡统计</a>
             <a href="#dashboard-settings">设置与同步</a>
           </nav>
@@ -552,7 +557,7 @@ export default function App() {
 
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
-        {searchOpen && (
+        {searchOpen && webCheckinView === 'table' && (
           <div className="search-bar">
             <Search size={16} />
             <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
@@ -565,6 +570,12 @@ export default function App() {
           <button onClick={() => showStages('active')}>待推进 {pendingCount}</button>
           <button onClick={() => showStages('dueSoon')}>7天内到期 {dueCount}</button>
         </nav>
+        <nav className="web-checkin-views" aria-label="网页版打卡视图">
+          <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
+          <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
+        </nav>
+        {renderCategories(true)}
+        <div hidden={webCheckinView !== 'table'}>
         <div className="period-toolbar">
           <div>
             <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
@@ -584,8 +595,6 @@ export default function App() {
         </div>
 
         <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
-        {renderCategories(true)}
-        <a className="habit-board-link" href="#habit-board">习惯看板 ↓</a>
         <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} />
         {!visibleProjects.length && (
           <div className="empty-state">
@@ -595,6 +604,8 @@ export default function App() {
             {!state.projects.length && <button className="primary-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加项目</button>}
           </div>
         )}
+        </div>
+        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps} /></div>
 
         <CollapsibleSection id="stages" title="阶段与排期">
         <ProjectStageBoard
@@ -614,7 +625,6 @@ export default function App() {
         />
         </CollapsibleSection>
 
-        <HabitBoard {...habitProps} />
         <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
         <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
         <h2 id="dashboard-settings-title">设置与同步</h2>

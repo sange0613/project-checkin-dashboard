@@ -141,11 +141,11 @@ test('keeps the page usable and exposes backup export when primary storage is fu
   } finally { spy.mockRestore() }
 })
 
-test('places the daily summary immediately above the period toolbar', () => {
+test('places the daily summary above the check-in views', () => {
   render(<App />)
   const summary = screen.getByRole('navigation', { name: '今日摘要' })
   expect(summary.parentElement).toHaveClass('workspace')
-  expect(summary.nextElementSibling).toHaveClass('period-toolbar')
+  expect(summary.nextElementSibling).toHaveClass('web-checkin-views')
   expect(within(summary).getAllByRole('button')).toHaveLength(4)
 })
 
@@ -230,6 +230,7 @@ test('edits the title and creates a project', async () => {
   await user.type(screen.getByRole('textbox', { name: '项目名称' }), '官网重构')
   await user.click(screen.getByRole('button', { name: '创建' }))
   expect(screen.getByRole('button', { name: '官网重构' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: '习惯看板' }))
   expect(screen.getByRole('button', { name: '查看 官网重构 的打卡详情' })).toBeVisible()
 })
 
@@ -386,7 +387,7 @@ test('shows quiet import and export controls in the footer', () => {
   expect(screen.getByRole('button', { name: '导出数据' })).toBeVisible()
 })
 
-test('groups activity beside the habit board before settings and sync', () => {
+test('switches the web check-in area between the table and habit board', async () => {
   render(<App />)
   const panels = screen.getByText('管理随机内容').closest('.bottom-panels')
   const activity = screen.getByRole('region', { name: '打卡活动' })
@@ -394,7 +395,13 @@ test('groups activity beside the habit board before settings and sync', () => {
   expect(panels).not.toBeNull()
   if (!panels) throw new Error('Bottom panels are missing')
   expect(activity.compareDocumentPosition(panels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByRole('region', { name: '习惯看板' })).not.toBeInTheDocument()
+  const views = within(screen.getByRole('navigation', { name: '网页版打卡视图' }))
+  await userEvent.click(views.getByRole('button', { name: '习惯看板' }))
   expect(screen.getByRole('region', { name: '习惯看板' }).compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '回到本月' })).not.toBeInTheDocument()
+  await userEvent.click(views.getByRole('button', { name: '打卡表' }))
+  expect(screen.getByRole('button', { name: '回到本月' })).toBeVisible()
   expect(screen.queryByText('管理进度项目')).not.toBeInTheDocument()
 })
 
