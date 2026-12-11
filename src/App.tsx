@@ -533,14 +533,6 @@ export default function App() {
         />
       ) : (
         <>
-          <nav className="dashboard-jumps" aria-label="页面分区">
-            <a href="#dashboard-checkins" onClick={() => setWebCheckinView('table')}>项目打卡</a>
-            <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>
-            <a href="#dashboard-checkins" onClick={() => setWebCheckinView('habits')}>习惯看板</a>
-            <a href="#section-activity" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'activity' }))}>打卡统计</a>
-            <a href="#dashboard-settings">设置与同步</a>
-          </nav>
-
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
         {searchOpen && webCheckinView === 'table' && (
