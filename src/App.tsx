@@ -467,8 +467,9 @@ export default function App() {
 
   if (phoneScreen && !showFullDashboard && !activeToolId) return (
     <main className="phone-checkin">
-      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)}
+      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onAddProject={() => setDialogOpen(true)}
         status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
+      <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
       {undoNotice}
     </main>
   )

@@ -14,6 +14,7 @@ type Props = {
   onToggle: (projectId: string, date: string) => void
   phoneMode?: boolean
   onOpenDashboard?: () => void
+  onAddProject?: () => void
   status?: ReactNode
 }
 
@@ -40,7 +41,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </div>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, status }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -51,6 +52,8 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
   })
   const [projectId, setProjectId] = useState<string>()
   const [statsOpen, setStatsOpen] = useState(false)
+  const [phonePage, setPhonePage] = useState<'today' | 'history'>('today')
+  const todayOnly = phoneMode && phonePage === 'today'
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const project = projects.find(item => item.id === projectId)
@@ -77,6 +80,14 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
     try { localStorage.setItem(THEME_KEY, value) } catch { /* Keep the choice for this visit. */ }
   }
 
+  function switchPhonePage(page: typeof phonePage) {
+    if (phonePage === page) return
+    setPhonePage(page)
+    setDateKey(undefined)
+    setStatsOpen(false)
+    window.scrollTo(0, 0)
+  }
+
   function checkButton(item: Project, dates: Set<string>) {
     const done = dates.has(selected)
     return <button type="button" className="habit-action" data-done={done} disabled={selected > todayKey} aria-pressed={done}
@@ -87,9 +98,9 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
 
   return <section id="habit-board" className="habit-board" data-habit-theme={theme} aria-label="习惯看板">
     <header className="habit-heading">
-      <h2>{statsOpen ? '打卡统计' : phoneMode ? '打卡' : '习惯看板'}</h2>
+      <h2>{statsOpen ? '打卡统计' : todayOnly ? '今日打卡' : phoneMode ? '打卡记录' : '习惯看板'}</h2>
       <div className="habit-heading-actions">
-        <button type="button" className="habit-overview" onClick={() => setStatsOpen(open => !open)}>{statsOpen ? '返回看板' : '总览'}</button>
+        {!todayOnly && <button type="button" className="habit-overview" onClick={() => setStatsOpen(open => !open)}>{statsOpen ? '返回看板' : '总览'}</button>}
         <div className="habit-themes" role="group" aria-label="看板主题">
           <button type="button" aria-pressed={theme === 'lavender'} onClick={() => changeTheme('lavender')}>浅紫</button>
           <button type="button" aria-pressed={theme === 'mono'} onClick={() => changeTheme('mono')}>黑白</button>
@@ -97,32 +108,36 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
         {onOpenDashboard && <button type="button" className="habit-overview" onClick={onOpenDashboard}>完整版</button>}
       </div>
     </header>
+    {phoneMode && <nav className="habit-phone-nav" aria-label="手机打卡页面">
+      <button type="button" aria-current={phonePage === 'today' ? 'page' : undefined} onClick={() => switchPhonePage('today')}>今日</button>
+      <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
+      {!todayOnly && onAddProject && <button type="button" onClick={onAddProject}>＋ 新增打卡项目</button>}
+    </nav>}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
     <div className="habit-summary">
-      <div className="habit-progress"><strong>今日进度</strong><span>{completed}/{projects.length}</span><progress aria-label="今日进度" value={completed} max={Math.max(1, projects.length)} /></div>
-      <div className="habit-week" role="group" aria-label="本周日期">
+      <div className="habit-progress"><strong>今日进度</strong><span>{completed}/{projects.length}</span><progress aria-label="今日进度" value={completed} max={Math.max(1, projects.length)} />{todayOnly && <time dateTime={todayKey}>{today.getMonth() + 1}月{today.getDate()}日</time>}</div>
+      {!todayOnly && <div className="habit-week" role="group" aria-label="本周日期">
         {week.map((key, index) => <button type="button" key={key} aria-label={key} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={key === selected} onClick={() => setDateKey(key === todayKey ? undefined : key)}><small>{'一二三四五六日'[index]}</small><span>{Number(key.slice(-2))}</span></button>)}
-      </div>
+      </div>}
     </div>
-    <div className="habit-month">
+    {!todayOnly && <div className="habit-month">
       <button type="button" aria-label="看板上个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
       <span>{selectedDate.getFullYear()}年{selectedDate.getMonth() + 1}月{selectedDate.getDate()}日</span>
       <button type="button" aria-label="看板下个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
       {selected !== todayKey && <button type="button" onClick={() => setDateKey(undefined)}>今天</button>}
-    </div>
+    </div>}
     <div className="habit-cards">
       {projects.map(item => {
         const dates = new Set(checkins[item.id])
+        const label = <><span className="habit-icon"><HabitIcon name={item.name} /></span><strong>{item.name}</strong></>
         return <article className="habit-card" key={item.id}>
-          <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>
-            <span className="habit-icon"><HabitIcon name={item.name} /></span><strong>{item.name}</strong>
-          </button>
+          {todayOnly ? <div className="habit-name">{label}</div> : <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>{label}</button>}
           <MonthDots days={days} checked={dates} selected={selected} />
           {checkButton(item, dates)}
         </article>
       })}
     </div>
-    {!projects.length && <p className="habit-empty">添加项目后，习惯会显示在这里。</p>}
+    {!projects.length && <p className="habit-empty">{todayOnly ? '还没有打卡项目，可到「记录」添加。' : '添加项目后，习惯会显示在这里。'}</p>}
     </>}
     {status && <footer className="habit-phone-status">{status}</footer>}
     <dialog ref={dialog} className="habit-detail" aria-label="习惯详情" onClose={() => { setProjectId(undefined); trigger.current?.focus() }} onClick={event => {
