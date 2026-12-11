@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, P
 import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
-import { CheckinCategories, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
+import { CheckinCategories, CheckinCategoryManager, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
 import { HabitBoard } from './components/HabitBoard'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
@@ -172,6 +172,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
   const [syncPanelVersion, setSyncPanelVersion] = useState(0)
+  const [recentLaunchShortcut, setRecentLaunchShortcut] = useState('')
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
@@ -470,10 +471,7 @@ export default function App() {
     projects: state.projects.filter(project => !project.archived && matchesCategory(project)).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`]))),
     checkins: state.checkins, today, onToggle: toggleCheckin, categoryOf,
   }
-  const renderCategories = (manage: boolean) => <CheckinCategories filter={categoryFilter} onFilter={setCategoryFilter}
-    projects={manage ? state.projects : undefined} categoryOf={categoryOf}
-    onAdd={() => setDialogOpen(true)} onRename={renameProject} onDelete={deleteProject}
-    onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
+  const renderCategories = () => <CheckinCategories filter={categoryFilter} onFilter={setCategoryFilter} />
   const undoNotice = undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>
   function switchPhoneView(full: boolean) {
     setShowFullDashboard(full)
@@ -517,6 +515,15 @@ export default function App() {
           onCreate={suiteSync.createAndConnect}
           onDisconnect={suiteSync.disconnect}
         />}
+        <CheckinCategoryManager key={`categories-${syncPanelVersion}`} projects={state.projects} categoryOf={categoryOf}
+          onAdd={createProject} onRename={renameProject} onDelete={deleteProject}
+          onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
+        <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
+          config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onAdded={setRecentLaunchShortcut}
+          onAddShortcut={shortcut => update(current => {
+            const links = readShortcuts(current.shortcutConfig)
+            return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
+          })} />
         <div className="dashboard-settings-disclosures">
           <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
             onClick={() => setDailyToolsOpen(open => !open)}>
@@ -599,11 +606,7 @@ export default function App() {
       </nav>}
       {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
-        onAddShortcut={shortcut => update(current => {
-          const links = readShortcuts(current.shortcutConfig)
-          return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
-        })}
-        config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onOpen={openIntegratedTool} />}
+        config={state.preferences?.launchBoard} recentShortcut={recentLaunchShortcut} onOpen={openIntegratedTool} />}
       {activeToolId ? (
         <IntegratedToolWorkspace
           activeToolId={activeToolId}
@@ -644,7 +647,7 @@ export default function App() {
               <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
               <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
             </nav>
-            {renderCategories(true)}
+            {renderCategories()}
           {state.view === 'day' && (
             <div className="month-navigation" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
               <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>

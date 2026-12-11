@@ -134,8 +134,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .checkin-toolbar-controls { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 5px 12px; min-width: 0; max-width: 100%; margin-inline-start: auto; }
 .checkin-toolbar-controls .web-checkin-views, .checkin-toolbar-controls .checkin-categories { margin-bottom: 0; }
 .checkin-toolbar-controls .checkin-categories { gap: 4px 8px; max-width: 100%; }
-.checkin-toolbar-controls .checkin-categories details { min-width: 0; }
-.checkin-toolbar-controls .web-checkin-views button, .checkin-toolbar-controls .checkin-categories summary, .checkin-toolbar-controls .month-navigation { white-space: nowrap; }
+.checkin-toolbar-controls .web-checkin-views button, .checkin-toolbar-controls .month-navigation { white-space: nowrap; }
 .checkin-toolbar-controls .month-navigation { margin-inline-start: 4px; }
 @media (max-width: 600px) {
   .checkin-toolbar-controls { justify-content: flex-start; margin-inline-start: 0; }
@@ -182,12 +181,19 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .checkin-categories [role="group"] { display: flex; gap: 4px; }
 .checkin-categories > [role="group"] button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .checkin-categories > [role="group"] button[aria-pressed="true"] { background: var(--habit-soft, #8883); font-weight: 700; }
-.checkin-categories details { position: relative; min-width: 100px; }
-.checkin-categories details[open] { flex-basis: 100%; }
-.checkin-categories summary { padding-block: 8px; cursor: pointer; }
-.category-manager { max-width: 480px; }
-.category-manager p { color: inherit; opacity: .7; margin: 5px 0; }
-.category-manage-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 3px 0; }
+.category-manager { border: 1px solid #8884; border-radius: 9px; }
+.category-manager > summary { min-height: 38px; padding: 0 10px; color: inherit; list-style: none; }
+.category-manager > summary::-webkit-details-marker { display: none; }
+.category-manager > summary span, .category-manager-toolbar > span, .category-manager-empty { font-size: 11px; opacity: .68; }
+.category-manager > summary span { display: inline-flex; align-items: center; gap: 6px; }
+.category-manager[open] > summary svg { transform: rotate(180deg); }
+.category-manager:not([open]) > [role="group"] { display: none; }
+.category-manager > [role="group"] { padding: 0 10px 8px; }
+.category-manager-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; }
+.category-manage-list { list-style: none; padding: 0; margin: 0; }
+.category-manage-row, .category-add-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 5px 0; }
+.category-manage-row { border-top: 1px solid #8883; }
+.category-add-form > input { min-width: 0; width: 100%; min-height: 34px; padding: 4px 6px; color: inherit; border: 1px solid #8885; border-radius: 7px; background: var(--theme-surface); }
 .category-manage-row .editable-label { min-width: 0; text-align: left; }
 .category-manage-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .category-manage-name .editable-input { width: 100%; min-width: 0; }
@@ -196,7 +202,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .checkin-category-badge[data-category="work"] { background: #e5edf6; border-color: #ccdbea; color: #3d536e; }
 .category-manager .category-manage-action { min-height: 34px; padding: 0 9px; border: 1px solid #8885; border-radius: 7px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 @media (pointer: coarse) { .category-manager .category-manage-action, .category-manager select { min-height: 44px; } }
-.checkin-categories select, .dialog select { min-height: 34px; padding: 4px 8px; color: inherit; background: var(--habit-card, var(--theme-surface)); border: 1px solid #8885; border-radius: 7px; }
+.category-manager select, .dialog select { min-height: 34px; padding: 4px 8px; color: inherit; background: var(--habit-card, var(--theme-surface)); border: 1px solid #8885; border-radius: 7px; }
 .dialog select { width: 100%; min-height: 43px; }
 .phone-checkin .checkin-categories { margin-bottom: 2px; }
 .phone-checkin .checkin-categories > [role="group"] button { min-height: 30px; }

@@ -17,7 +17,7 @@ type Props = {
   onOpenDashboard?: () => void
   onOpenSettings?: () => void
   status?: ReactNode
-  categories?: (manage: boolean) => ReactNode
+  categories?: () => ReactNode
   groups?: { label: string; projects: Project[] }[]
   categoryOf?: (id: string) => CheckinCategory | ''
 }
@@ -119,7 +119,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <button type="button" aria-current={phonePage === 'today' ? 'page' : undefined} onClick={() => switchPhonePage('today')}>今日</button>
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
     </nav>}
-    {categories?.(!todayOnly)}
+    {categories?.()}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
     {groups ? <div className="habit-summary habit-compact-summary">
       <input type="date" aria-label="看板打卡日期" value={selected} max={todayKey} onChange={event => {
@@ -167,7 +167,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
         <div className="habit-cards" tabIndex={0} role="group" aria-label={`${group.label}习惯卡片`}>{cards}</div>
       </section> : <div className="habit-cards" key="ungrouped">{cards}</div>
     })}
-    {!projects.length && <p className="habit-empty">{todayOnly ? '还没有打卡项目，可到「记录」添加。' : '添加项目后，习惯会显示在这里。'}</p>}
+    {!projects.length && <p className="habit-empty">当前没有打卡项目。可以切换分类，或在「设置与同步 → 管理分类」添加。</p>}
     </>}
     {status && <footer className="habit-phone-status">{status}</footer>}
     <dialog ref={dialog} className="habit-detail" aria-label="习惯详情" onClose={() => { setProjectId(undefined); trigger.current?.focus() }} onClick={event => {

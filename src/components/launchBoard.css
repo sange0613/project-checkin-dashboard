@@ -9,7 +9,6 @@
 .launch-card strong { font-size: 13px; }
 .launch-card small { font-size: 11px; opacity: .75; }
 .launch-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--theme-surface); border-radius: 9px; font-size: 18px; }
-.launch-remove { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; }
 .launch-manage { margin: 0 0 12px; }
 .launch-manage form { display: flex; flex-wrap: wrap; gap: 6px; }
 .launch-manage input { min-width: 0; max-width: 100%; padding: 6px; }
@@ -33,14 +32,20 @@
 .launch-favorites .launch-icon { width: 42px; height: 42px; font-size: 19px; }
 .launch-favorites .launch-card strong { font-size: 14px; }
 .launch-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
-.launch-manage-toggle[aria-expanded="true"] { background: var(--theme-surface); }
-.launch-header-actions, .launch-quick-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.launch-header-actions { justify-content: flex-end; }
+.launch-quick-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .launch-quick-add { margin-bottom: 8px; }
 .launch-quick-add > input { min-width: 0; min-height: 34px; padding: 5px 8px; flex: 1 1 140px; font: inherit; font-size: 13px; color: inherit; background: var(--theme-surface); border: 1px solid #8885; border-radius: 8px; }
 .launch-quick-add > input:first-child { flex-grow: 2; }
 .launch-quick-add label, .launch-quick-message { font-size: 12px; }
 .launch-quick-message { margin: 0 0 8px; }
+.launch-settings { margin-top: 7px; }
+.launch-settings .launch-manage > summary { cursor: pointer; font-size: 12px; padding-block: 6px; }
+.launch-settings .launch-manage :is(input, select), .launch-settings select { color: inherit; background: var(--theme-surface); border: 1px solid #8885; border-radius: 6px; }
+.launch-settings .launch-favorite-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
+.launch-settings .launch-favorite-settings select { min-width: 0; min-height: 34px; }
+.launch-settings-list { list-style: none; margin: 0; padding: 0; }
+.launch-settings-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #8883; padding: 4px 0; font-size: 12px; }
+.launch-settings-list li span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 540px) {
   .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; }
   .launch-favorites .launch-icon { grid-row: auto; width: 32px; height: 32px; font-size: 16px; }

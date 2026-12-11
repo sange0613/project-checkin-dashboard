@@ -8,8 +8,10 @@ test('adds a pasted domain to the navigation without asking for a name or icon',
   const added = vi.fn()
   function Page() {
     const [links, setLinks] = useState<Shortcut[]>([])
+    const [recent, setRecent] = useState('')
     return <><nav aria-label="导航"><ShortcutBar links={links} onOpenIntegratedTool={() => {}} /></nav>
-      <LaunchBoard links={links} order={[]} config="" onChange={() => {}} onOpen={() => {}} onAddShortcut={link => {
+      <LaunchBoard links={links} order={[]} config="" recentShortcut={recent} />
+      <LaunchBoard management links={links} order={[]} config="" onAdded={setRecent} onAddShortcut={link => {
         added(link)
         setLinks(current => [...current, link])
       }} /></>
@@ -21,7 +23,7 @@ test('adds a pasted domain to the navigation without asking for a name or icon',
   expect(expand.parentElement?.lastElementChild).toBe(expand)
   expect(expand).toHaveAttribute('aria-expanded', 'false')
   expect(expand).toHaveTextContent(/^$/)
-  await user.click(screen.getByRole('button', { name: '管理卡片' }))
+  await user.click(screen.getByText('管理常用入口', { selector: 'summary' }))
   await user.type(screen.getByRole('textbox', { name: '导航网址' }), 'example.com/path')
   await user.click(screen.getByRole('button', { name: /^添加$/ }))
   expect(added).toHaveBeenCalledWith({ label: 'example.com', short: 'e', href: 'https://example.com/path', pinned: true })
@@ -35,13 +37,15 @@ test('fills the fourth pinned slot without changing previously saved slots', asy
   const links = ['甲', '乙', '丙', '丁'].map((name, index) => ({
     label: name, short: name, href: `https://example.com/${index}`,
   }))
-  render(<LaunchBoard links={links} order={[]} config={JSON.stringify({
+  const config = JSON.stringify({
     favorites: links.slice(0, 3).map(link => link.href),
-  })} onChange={() => {}} onOpen={() => {}} />)
+  })
+  render(<><LaunchBoard links={links} order={[]} config={config} />
+    <LaunchBoard management links={links} order={[]} config={config} /></>)
   const pinned = within(screen.getByRole('group', { name: '常用卡片栏' }))
   expect(pinned.getAllByRole('link').slice(0, 3).map(link => link.getAttribute('href'))).toEqual(links.slice(0, 3).map(link => link.href))
   expect(pinned.getAllByRole('link').length + pinned.queryAllByRole('button').length).toBe(4)
-  await userEvent.click(screen.getByRole('button', { name: '管理卡片' }))
+  await userEvent.click(screen.getByText('管理常用入口', { selector: 'summary' }))
   expect(screen.getByRole('combobox', { name: '常用卡片 4' })).toBeInTheDocument()
 })
 
@@ -49,12 +53,14 @@ test('adds and removes cards without changing the original shortcuts', async () 
   const links = [{ label: '原网址', short: '原', href: 'https://example.com/' }]
   function Page() {
     const [config, setConfig] = useState('')
+    const [recent, setRecent] = useState('')
     return <><ShortcutBar links={links} onOpenIntegratedTool={() => {}} />
-      <LaunchBoard links={links} order={[]} config={config} onChange={setConfig} onOpen={() => {}} /></>
+      <LaunchBoard links={links} order={[]} config={config} recentShortcut={recent} />
+      <LaunchBoard management links={links} order={[]} config={config} onChange={setConfig} onAdded={setRecent} /></>
   }
   render(<Page />)
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: '管理卡片' }))
+  await user.click(screen.getByText('管理常用入口', { selector: 'summary' }))
   await user.click(screen.getByRole('button', { name: '移除卡片 原网址' }))
   expect(screen.getByRole('link', { name: '原网址' })).toBeVisible()
   await user.type(screen.getByRole('textbox', { name: '卡片名称' }), '新入口')
