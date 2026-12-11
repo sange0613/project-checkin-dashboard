@@ -141,17 +141,21 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     </div>
   </details>
 
+  const expandCard = favorites.find(card => card.id === 'daily') ?? favorites[0]
+  const expandButton = <button type="button" className="icon-button launch-expand" aria-expanded={expanded}
+    aria-label={expanded ? '收起小方块' : '展开小方块'}
+    aria-controls={expanded ? 'launch-small-cards' : undefined} onClick={() => setExpanded(open => !open)}>
+    <ChevronDown size={16} aria-hidden="true" />
+  </button>
+
   return <section className="launch-board" aria-label="常用入口卡片">
-    <header><h2>常用入口</h2>
-      <button type="button" className="icon-button launch-expand" aria-expanded={expanded}
-        aria-label={expanded ? '收起小方块' : '展开小方块'}
-        aria-controls="launch-small-cards" onClick={() => setExpanded(open => !open)}>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-    </header>
-    {favorites.length > 0 && <div className="launch-favorites" role="group" aria-label="常用卡片栏">
-      {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
-    </div>}
+    <div className="launch-favorites" role="group" aria-label="常用卡片栏">
+      {favorites.map(card => <div key={card.id} className={card.id === expandCard?.id ? 'launch-favorite-with-expand' : undefined}>
+        {renderCard(card)}
+        {card.id === expandCard?.id && expandButton}
+      </div>)}
+      {!expandCard && expandButton}
+    </div>
     {expanded && <div className="launch-grid" id="launch-small-cards">
       {gridCards.map(card => <article key={card.id}>{renderCard(card)}</article>)}
     </div>}

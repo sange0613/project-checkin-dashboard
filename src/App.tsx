@@ -623,11 +623,21 @@ export default function App() {
         )}
 
         <div className="period-toolbar">
-          <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
-            <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
-            <h1>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
-            <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { openSettings(); const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
+          <p className="eyebrow checkin-period-label" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
+          <div className="checkin-period-row">
+            <h1 data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
+            {state.view === 'day' && (
+              <div className="month-navigation" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
+                <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
+                <button className="today-button" onClick={() => update((current) => ({ ...current, anchorDate: today.toISOString() }))}>回到本月</button>
+                <button className="icon-button" aria-label="下一个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
+              </div>
+            )}
+            {state.view !== 'day' && (
+              <div className="intensity-legend" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
+            )}
           </div>
+          <p className="period-meta" role="status" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { openSettings(); const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
           <div className="checkin-toolbar-controls">
             <nav className="web-checkin-views" aria-label="网页版打卡视图">
               <span className="web-checkin-count" aria-label={`今日打卡 ${todayCheckinCount} 项，共 ${activeCheckinProjects.length} 项`} title="今日已打卡数／项目总数">{todayCheckinCount}/{activeCheckinProjects.length}</span>
@@ -635,16 +645,6 @@ export default function App() {
               <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
             </nav>
             {renderCategories()}
-          {state.view === 'day' && (
-            <div className="month-navigation" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
-              <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
-              <button className="today-button" onClick={() => update((current) => ({ ...current, anchorDate: today.toISOString() }))}>回到本月</button>
-              <button className="icon-button" aria-label="下一个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
-            </div>
-          )}
-          {state.view !== 'day' && (
-            <div className="intensity-legend" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
-          )}
           </div>
         </div>
 

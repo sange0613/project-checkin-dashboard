@@ -169,7 +169,8 @@ test('keeps the check-in views without the daily summary', () => {
   const controls = screen.getByRole('navigation', { name: '网页版打卡视图' }).parentElement!
   expect(within(controls).getByLabelText('今日打卡 0 项，共 0 项')).toHaveTextContent('0/0')
   expect(within(controls).getByRole('button', { name: '分类筛选：全部' })).toBeVisible()
-  expect(controls.lastElementChild).toContainElement(within(controls).getByRole('button', { name: '回到本月' }))
+  const date = screen.getByRole('heading', { name: /年.*月/, level: 1 })
+  expect(date.parentElement).toContainElement(screen.getByRole('button', { name: '回到本月' }))
   const stages = within(screen.getByRole('region', { name: '设计项目管理' }))
   expect(stages.getByRole('button', { name: /待推进/ })).toBeVisible()
   expect(stages.getByRole('button', { name: /7天内到期/ })).toBeVisible()

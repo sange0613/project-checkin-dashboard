@@ -129,15 +129,19 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-usage { font-size: 12px; color: inherit; opacity: .7; }
 .dashboard-daily-tools .daily-random button { min-height: 58px; }
 .workspace.dashboard-workspace { padding-block: 18px; }
-.dashboard-workspace .period-toolbar { min-height: 0; gap: 10px 18px; margin-bottom: 10px; }
-.dashboard-workspace .period-toolbar { flex-wrap: wrap; }
+.dashboard-workspace .period-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 0; gap: 6px 14px; margin-bottom: 10px; }
+.checkin-period-label, .checkin-period-row { grid-column: 1 / -1; }
+.dashboard-workspace .checkin-period-label, .dashboard-workspace .period-meta { margin: 0; }
+.checkin-period-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.checkin-period-row h1 { min-width: 0; line-height: 1.2; }
+.checkin-period-row .month-navigation { flex: 0 0 auto; margin-inline-start: auto; white-space: nowrap; }
 .checkin-toolbar-controls { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 5px 12px; min-width: 0; max-width: 100%; margin-inline-start: auto; }
 .checkin-toolbar-controls .web-checkin-views { margin-bottom: 0; }
-.checkin-toolbar-controls .web-checkin-views button, .checkin-toolbar-controls .month-navigation { white-space: nowrap; }
-.checkin-toolbar-controls .month-navigation { margin-inline-start: 4px; }
+.checkin-toolbar-controls .web-checkin-views button { white-space: nowrap; }
 @media (max-width: 600px) {
+  .dashboard-workspace .period-toolbar { grid-template-columns: minmax(0, 1fr); }
   .checkin-toolbar-controls { justify-content: flex-start; margin-inline-start: 0; }
-  .checkin-toolbar-controls .month-navigation { margin-inline-start: 0; }
+  .checkin-period-row .month-navigation { gap: 4px; }
 }
 .dashboard-workspace .project-filter { padding-block: 4px; }
 .dashboard-workspace > .stage-portfolio-section,

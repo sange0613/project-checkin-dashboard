@@ -1,6 +1,4 @@
 .launch-board { padding: 14px clamp(14px, 3vw, 36px) 18px; border-bottom: 1px solid #8883; }
-.launch-board > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.launch-board h2 { margin: 0; font-size: 15px; }
 .launch-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
 .launch-grid article { position: relative; min-width: 0; }
 .launch-card { display: grid; align-content: start; justify-items: start; gap: 5px; width: 100%; min-height: 114px; padding: 10px; background: var(--theme-page); color: inherit; border: 1px solid #8884; border-radius: 12px; text-align: left; text-decoration: none; cursor: pointer; }
@@ -15,6 +13,8 @@
 .launch-manage button { min-height: 32px; }
 .launch-favorites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
 .launch-favorites > div { min-width: 0; }
+.launch-favorite-with-expand { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.launch-favorite-with-expand .launch-expand { width: 30px; min-height: 36px; padding: 0; }
 .launch-favorites .launch-card { min-height: 66px; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 10px; row-gap: 3px; }
 .launch-favorites .launch-icon { grid-row: span 2; }
 .launch-favorite-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -23,7 +23,6 @@
 @media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .launch-board { padding-block: 8px 10px; }
-.launch-board > header { margin-bottom: 6px; }
 .launch-grid, .launch-favorites { gap: 6px; }
 .launch-favorites { margin-bottom: 6px; }
 .launch-card { min-height: 88px; padding: 8px; gap: 3px; }
@@ -47,6 +46,7 @@
 .launch-settings-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #8883; padding: 4px 0; font-size: 12px; }
 .launch-settings-list li span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 540px) {
+  .launch-favorites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; }
   .launch-favorites .launch-icon { grid-row: auto; width: 32px; height: 32px; font-size: 16px; }
   .launch-favorites .launch-card strong { font-size: 12px; }
