@@ -137,7 +137,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
             aria-label={`${item.name} ${todayKey} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
             <span className="habit-name">{label}</span>
             <MonthDots days={days} checked={dates} selected={todayKey} />
-            <span className="habit-tap-status" aria-hidden="true">{done ? <Check size={17} strokeWidth={2.5} /> : '未打卡'}</span>
+            <span className="habit-tap-status" aria-hidden="true">{done ? <Check size={25} strokeWidth={2.8} /> : '未打卡'}</span>
           </button>
         }
         return <article className="habit-card" key={item.id}>
