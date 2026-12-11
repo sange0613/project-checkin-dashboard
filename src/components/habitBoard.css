@@ -186,4 +186,13 @@
 .habit-category-row h3 { margin: 5px 0 0; font-size: 13px; }
 .habit-category-row h3 small { display: block; font-size: 11px; color: var(--habit-muted); }
 .habit-category-row .habit-cards { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
-.habit-category-row .habit-card { flex: 0 0 118px; aspect-ratio: auto; }
+.habit-category-row .habit-card { flex: 0 0 142px; aspect-ratio: auto; }
+.habit-category-row .habit-name strong,
+.phone-checkin .habit-name strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 16px;
+}

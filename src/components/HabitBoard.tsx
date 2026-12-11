@@ -144,7 +144,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       const cards = group.projects.map(item => {
         const dates = new Set(checkins[item.id])
         const category = categoryOf?.(item.id)
-        const label = <>{category ? <CheckinCategoryBadge category={category} /> : <span className="habit-icon"><HabitIcon name={item.name} /></span>}<strong>{item.name}</strong></>
+        const label = <>{category ? <CheckinCategoryBadge category={category} /> : <span className="habit-icon"><HabitIcon name={item.name} /></span>}<strong title={item.name}>{item.name}</strong></>
         if (todayOnly) {
           const done = dates.has(todayKey)
           return <button key={item.id} type="button" className="habit-card habit-tap-card" aria-pressed={done}
