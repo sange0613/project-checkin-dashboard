@@ -171,6 +171,7 @@ export default function App() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
+  const [syncPanelVersion, setSyncPanelVersion] = useState(0)
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
@@ -482,6 +483,10 @@ export default function App() {
   function openSettings() {
     const dialog = settingsDialogRef.current
     if (!dialog || dialog.open) return
+    setDailyToolsOpen(false)
+    setSyncPanelVersion(version => version + 1)
+    dialog.querySelectorAll('details[open]').forEach(details => details.removeAttribute('open'))
+    dialog.scrollTop = 0
     if (typeof dialog.showModal === 'function') dialog.showModal()
     else dialog.setAttribute('open', '')
   }
@@ -499,6 +504,19 @@ export default function App() {
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) closeSettings()
     }}>
       <header className="settings-drawer-heading"><h2 id="dashboard-settings-title">设置与同步</h2><button type="button" className="icon-button" aria-label="关闭设置" onClick={closeSettings}><X size={17} aria-hidden="true" /></button></header>
+        {!desktopLocalOnly && <SuiteSyncPanel
+          key={syncPanelVersion}
+          code={suiteSync.codeInput}
+          connected={Boolean(suiteSync.connectedCode)}
+          status={suiteSync.status}
+          message={suiteSync.message}
+          lastSyncedAt={suiteSync.lastSyncedAt}
+          pendingCount={suiteSync.pendingCount}
+          onCodeChange={suiteSync.setCodeInput}
+          onConnect={() => suiteSync.connect()}
+          onCreate={suiteSync.createAndConnect}
+          onDisconnect={suiteSync.disconnect}
+        />}
         <div className="dashboard-settings-disclosures">
           <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
             onClick={() => setDailyToolsOpen(open => !open)}>
@@ -544,18 +562,6 @@ export default function App() {
         </div>
         </details>
         </div>
-        {!desktopLocalOnly ? <SuiteSyncPanel
-          code={suiteSync.codeInput}
-          connected={Boolean(suiteSync.connectedCode)}
-          status={suiteSync.status}
-            message={suiteSync.message}
-            lastSyncedAt={suiteSync.lastSyncedAt}
-            pendingCount={suiteSync.pendingCount}
-          onCodeChange={suiteSync.setCodeInput}
-          onConnect={() => suiteSync.connect()}
-          onCreate={suiteSync.createAndConnect}
-          onDisconnect={suiteSync.disconnect}
-        /> : null}
     </dialog>
   )
 
