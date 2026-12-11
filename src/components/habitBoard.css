@@ -151,6 +151,23 @@
 }
 .phone-checkin .habit-card .habit-action { grid-area: action; align-self: center; width: auto; min-width: 44px; min-height: 44px; }
 .phone-checkin .habit-card .habit-action svg { display: none; }
+.phone-checkin .habit-board .habit-tap-card {
+  background: var(--habit-card);
+  text-align: left;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+.phone-checkin .habit-board .habit-tap-card[aria-pressed="true"] {
+  background: var(--phone-card-done, #e9dff9);
+  box-shadow: inset 0 0 0 1px var(--phone-card-border, #a78acb);
+  --phone-dot-empty: var(--phone-card-empty-dot, #d0bfe9);
+}
+.phone-checkin .habit-board[data-habit-theme="mono"] {
+  --phone-card-done: #41413e;
+  --phone-card-border: #a5a59f;
+  --phone-card-empty-dot: #686864;
+}
+.habit-tap-status { grid-area: action; align-self: center; color: var(--habit-muted); font-size: 11px; white-space: nowrap; }
+.habit-tap-card[aria-pressed="true"] .habit-tap-status { color: var(--habit-accent); font-weight: 700; }
 @media (max-width: 340px) {
   .phone-checkin .habit-card { min-height: 97px; padding-bottom: 3px; }
   .phone-checkin .habit-card .habit-dots { --phone-dot-step: 10px; }

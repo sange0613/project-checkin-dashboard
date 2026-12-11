@@ -30,7 +30,8 @@ function MonthDots({ days, checked, selected, onSelect }: {
   onSelect?: (date: string) => void
 }) {
   const offset = (days[0].date.getDay() + 6) % 7
-  return <div className="habit-dots" aria-label={onSelect ? '月度日期' : undefined} aria-hidden={onSelect ? undefined : true}>
+  const Wrapper = onSelect ? 'div' : 'span'
+  return <Wrapper className="habit-dots" aria-label={onSelect ? '月度日期' : undefined} aria-hidden={onSelect ? undefined : true}>
     {Array.from({ length: offset }, (_, index) => <span key={index} />)}
     {days.map(({ date, key }) => {
       const dot = <i data-done={checked.has(key)} data-selected={key === selected} />
@@ -38,7 +39,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
         ? <button key={key} type="button" aria-pressed={key === selected} aria-label={`${key}，${checked.has(key) ? '已打卡' : '未打卡'}`} onClick={() => onSelect(key)}>{dot}<span>{date.getDate()}</span></button>
         : <span key={key}>{dot}</span>
     })}
-  </div>
+  </Wrapper>
 }
 
 export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status }: Props) {
@@ -130,8 +131,17 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       {projects.map(item => {
         const dates = new Set(checkins[item.id])
         const label = <><span className="habit-icon"><HabitIcon name={item.name} /></span><strong>{item.name}</strong></>
+        if (todayOnly) {
+          const done = dates.has(todayKey)
+          return <button key={item.id} type="button" className="habit-card habit-tap-card" aria-pressed={done}
+            aria-label={`${item.name} ${todayKey} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
+            <span className="habit-name">{label}</span>
+            <MonthDots days={days} checked={dates} selected={todayKey} />
+            <span className="habit-tap-status" aria-hidden="true">{done ? '✓ 已打卡' : '未打卡'}</span>
+          </button>
+        }
         return <article className="habit-card" key={item.id}>
-          {todayOnly ? <div className="habit-name">{label}</div> : <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>{label}</button>}
+          <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>{label}</button>
           <MonthDots days={days} checked={dates} selected={selected} />
           {checkButton(item, dates)}
         </article>
