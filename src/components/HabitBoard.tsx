@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, ChevronRight, Circle, Dumbbell, Flower2, X } from 'lucide-react'
 import { getMonthDays, getWeekPeriods, toDateKey, type DateItem } from '../domain/dateRanges'
 import type { Project } from '../domain/types'
@@ -12,6 +12,9 @@ type Props = {
   checkins: Record<string, string[]>
   today: Date
   onToggle: (projectId: string, date: string) => void
+  phoneMode?: boolean
+  onOpenDashboard?: () => void
+  status?: ReactNode
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -37,7 +40,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </div>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, status }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -84,13 +87,14 @@ export function HabitBoard({ projects, checkins, today, onToggle }: Props) {
 
   return <section id="habit-board" className="habit-board" data-habit-theme={theme} aria-label="习惯看板">
     <header className="habit-heading">
-      <h2>{statsOpen ? '打卡统计' : '习惯看板'}</h2>
+      <h2>{statsOpen ? '打卡统计' : phoneMode ? '打卡' : '习惯看板'}</h2>
       <div className="habit-heading-actions">
         <button type="button" className="habit-overview" onClick={() => setStatsOpen(open => !open)}>{statsOpen ? '返回看板' : '总览'}</button>
         <div className="habit-themes" role="group" aria-label="看板主题">
           <button type="button" aria-pressed={theme === 'lavender'} onClick={() => changeTheme('lavender')}>浅紫</button>
           <button type="button" aria-pressed={theme === 'mono'} onClick={() => changeTheme('mono')}>黑白</button>
         </div>
+        {onOpenDashboard && <button type="button" className="habit-overview" onClick={onOpenDashboard}>完整版</button>}
       </div>
     </header>
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
@@ -120,6 +124,7 @@ export function HabitBoard({ projects, checkins, today, onToggle }: Props) {
     </div>
     {!projects.length && <p className="habit-empty">添加项目后，习惯会显示在这里。</p>}
     </>}
+    {status && <footer className="habit-phone-status">{status}</footer>}
     <dialog ref={dialog} className="habit-detail" aria-label="习惯详情" onClose={() => { setProjectId(undefined); trigger.current?.focus() }} onClick={event => {
       if (event.target !== event.currentTarget) return
       const rect = event.currentTarget.getBoundingClientRect()

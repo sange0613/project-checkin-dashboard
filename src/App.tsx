@@ -153,7 +153,19 @@ function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
 }
 
+const phoneCheckinQuery = '(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (orientation: landscape) and (max-height: 600px)'
+
 export default function App() {
+  const [phoneScreen, setPhoneScreen] = useState(() => window.matchMedia?.(phoneCheckinQuery).matches ?? false)
+  const [showFullDashboard, setShowFullDashboard] = useState(false)
+  useEffect(() => {
+    const viewport = window.matchMedia?.(phoneCheckinQuery)
+    if (!viewport) return
+    const onChange = () => setPhoneScreen(viewport.matches)
+    onChange()
+    viewport.addEventListener?.('change', onChange)
+    return () => viewport.removeEventListener?.('change', onChange)
+  }, [])
   const [state, setState] = useState<AppState>(() => ({ ...repository.load(), anchorDate: new Date().toISOString() }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -443,6 +455,24 @@ export default function App() {
     }
   }
 
+  const habitProps = {
+    projects: state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`]))),
+    checkins: state.checkins, today, onToggle: toggleCheckin,
+  }
+  const undoNotice = undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>
+  function switchPhoneView(full: boolean) {
+    setShowFullDashboard(full)
+    window.scrollTo(0, 0)
+  }
+
+  if (phoneScreen && !showFullDashboard && !activeToolId) return (
+    <main className="phone-checkin">
+      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)}
+        status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
+      {undoNotice}
+    </main>
+  )
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -487,6 +517,7 @@ export default function App() {
       ) : (
         <>
           <nav className="dashboard-jumps" aria-label="页面分区">
+            {phoneScreen && <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>手机打卡</button>}
             <a href="#dashboard-today">今日</a>
             <a href="#dashboard-checkins">项目打卡</a>
             <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>
@@ -564,7 +595,7 @@ export default function App() {
         />
         </CollapsibleSection>
 
-        <HabitBoard projects={state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))} checkins={state.checkins} today={today} onToggle={toggleCheckin} />
+        <HabitBoard {...habitProps} />
         <CollapsibleSection id="activity" title="打卡活动"><CheckinActivityHeatmap checkins={state.checkins} today={today} /></CollapsibleSection>
         <section id="dashboard-settings" className="dashboard-settings" aria-labelledby="dashboard-settings-title">
         <h2 id="dashboard-settings-title">设置与同步</h2>
@@ -619,7 +650,7 @@ export default function App() {
       )}
 
       <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
-      {undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>}
+      {undoNotice}
     </main>
   )
 }

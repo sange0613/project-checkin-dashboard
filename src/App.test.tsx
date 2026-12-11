@@ -7,6 +7,29 @@ import { TOOL_STORAGE_KEYS } from './sync/toolStorage'
 
 beforeEach(() => localStorage.clear())
 
+test('opens the phone check-in board first and shares check-ins with the full dashboard', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: coarse'), addEventListener() {}, removeEventListener() {},
+  }))
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const initial = createInitialState()
+  initial.projects = [{ id: 'phone', name: '晨读', createdAt: '', archived: false }]
+  localStorage.setItem('project-checkins', JSON.stringify({ version: 1, state: initial }))
+  try {
+    render(<App />)
+    expect(screen.queryByRole('navigation', { name: '页面分区' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /晨读 .* 打卡$/ }))
+    await userEvent.click(screen.getByRole('button', { name: '总览' }))
+    expect(screen.getByRole('heading', { name: '打卡统计' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: '完整版' }))
+    await userEvent.click(screen.getByRole('button', { name: '手机打卡' }))
+    expect(screen.getByRole('button', { name: /晨读 .* 取消打卡$/ })).toHaveAttribute('aria-pressed', 'true')
+  } finally {
+    vi.unstubAllGlobals()
+    scroll.mockRestore()
+  }
+})
+
 test('restores one deleted project without reverting changes to other projects', async () => {
   const initial = createInitialState()
   initial.projects = [{ id: 'a', name: '误删项目', createdAt: '', archived: false }, { id: 'b', name: '保留项目', createdAt: '', archived: false }]
