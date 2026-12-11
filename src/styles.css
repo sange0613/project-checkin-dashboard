@@ -93,6 +93,8 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-jumps a { display: inline-flex; align-items: center; min-height: 38px; color: inherit; text-decoration: none; font-size: 12px; }
 .dashboard-jumps a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .dashboard-today { border-bottom: 1px solid #8883; }
+.phone-dashboard-switch { padding: 4px 18px; border-bottom: 1px solid #8883; }
+.phone-dashboard-switch button { min-height: 44px; }
 .dashboard-workspace > #section-stages,
 .dashboard-workspace > #section-activity,
 .dashboard-settings { margin-top: 24px; }

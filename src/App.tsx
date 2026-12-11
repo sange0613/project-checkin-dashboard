@@ -492,6 +492,9 @@ export default function App() {
           <button className="new-project-button" aria-label="新项目" onClick={() => setDialogOpen(true)}><Plus size={16} /><span>新项目</span></button>
         </div>
       </header>
+      {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">
+        <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
+      </nav>}
       {!activeToolId && <GoalProgress current={state.progressCurrent} total={state.progressTotal} />}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
         onAddShortcut={shortcut => update(current => {
@@ -518,7 +521,6 @@ export default function App() {
       ) : (
         <>
           <nav className="dashboard-jumps" aria-label="页面分区">
-            {phoneScreen && <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>手机打卡</button>}
             <a href="#dashboard-today">今日</a>
             <a href="#dashboard-checkins">项目打卡</a>
             <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>

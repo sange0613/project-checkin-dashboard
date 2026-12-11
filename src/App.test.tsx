@@ -29,7 +29,8 @@ test('opens the phone check-in board first and shares check-ins with the full da
     expect(screen.getByRole('heading', { name: '打卡统计' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: '完整版' }))
     expect(screen.getByRole('button', { name: /^散步$/ })).toBeVisible()
-    await userEvent.click(screen.getByRole('button', { name: '手机打卡' }))
+    const viewSwitch = screen.getByRole('navigation', { name: '手机视图切换' })
+    await userEvent.click(within(viewSwitch).getByRole('button', { name: '返回手机打卡' }))
     expect(screen.getByRole('button', { name: /晨读 .* 取消打卡$/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: /散步 .* 打卡$/ })).toBeVisible()
   } finally {
