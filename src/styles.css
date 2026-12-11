@@ -155,6 +155,18 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .today-summary, .project-filter { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 0; }
 .today-summary button, .project-filter button, .period-meta button { padding: 4px 0; background: transparent; border: 0; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .project-filter { color: #888; }
+.checkin-categories { display: flex; flex-wrap: wrap; align-items: start; gap: 6px 14px; margin-bottom: 6px; font-size: 12px; }
+.checkin-categories [role="group"] { display: flex; gap: 4px; }
+.checkin-categories [role="group"] button { min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.checkin-categories [role="group"] button[aria-pressed="true"] { background: var(--habit-soft, #8883); font-weight: 700; }
+.checkin-categories details { position: relative; min-width: 100px; }
+.checkin-categories details[open] { flex-basis: 100%; }
+.checkin-categories summary { padding-block: 8px; cursor: pointer; }
+.checkin-categories label { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 400px; padding: 3px 0; }
+.checkin-categories select, .dialog select { min-height: 34px; padding: 4px 8px; color: inherit; background: var(--habit-card, var(--theme-surface)); border: 1px solid #8885; border-radius: 7px; }
+.dialog select { width: 100%; min-height: 43px; }
+.phone-checkin .checkin-categories { margin-bottom: 2px; }
+.phone-checkin .checkin-categories [role="group"] button { min-height: 30px; }
 .project-filter button[aria-pressed="true"], .project-actions button[aria-pressed="true"], .shortcut-setting-row button[aria-pressed="true"] { color: #508fe5; }
 .sync-dot { display: inline-block; width: 5px; height: 5px; margin-right: 7px; background: #999; border-radius: 50%; }
 .sync-dot[data-pending="true"] { background: #508fe5; }

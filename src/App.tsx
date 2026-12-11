@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, P
 import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
+import { CheckinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
 import { HabitBoard } from './components/HabitBoard'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
@@ -171,6 +172,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [stageFilterRequest, setStageFilterRequest] = useState<{ filter: 'active' | 'dueSoon'; at: number }>()
   const [clock, setClock] = useState(() => Date.now())
   const [online, setOnline] = useState(navigator.onLine)
@@ -251,7 +253,13 @@ export default function App() {
     })
     setUndo(null)
   }
+  const categoryOf = (id: string) => {
+    const value = state.preferences?.[checkinCategoryKey(id)]
+    return value === 'life' || value === 'work' ? value : ''
+  }
+  const matchesCategory = (project: Project) => categoryFilter === 'all' || categoryOf(project.id) === categoryFilter
   const visibleProjects = state.projects.filter((project) =>
+    matchesCategory(project) &&
     (projectFilter === 'archived' ? project.archived : !project.archived) &&
     (projectFilter !== 'unchecked' || !(state.checkins[project.id] ?? []).includes(currentDay)) &&
     project.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
@@ -278,9 +286,13 @@ export default function App() {
     update((current) => ({ ...current, anchorDate: next.toISOString() }))
   }
 
-  const createProject = (name: string) => {
+  const createProject = (name: string, category: CheckinCategory | '') => {
     const project: Project = { id: makeId(), name, createdAt: new Date().toISOString(), archived: false }
-    update((current) => ({ ...current, projects: [...current.projects, project] }))
+    update((current) => ({
+      ...current, projects: [...current.projects, project],
+      ...(category && { preferences: { ...current.preferences, [checkinCategoryKey(project.id)]: category } }),
+    }))
+    if (categoryFilter !== 'all' && categoryFilter !== category) setCategoryFilter('all')
   }
 
   const toggleCheckin = (projectId: string, dateKey: string) => update((current) => {
@@ -456,9 +468,12 @@ export default function App() {
   }
 
   const habitProps = {
-    projects: state.projects.filter(project => !project.archived).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`]))),
+    projects: state.projects.filter(project => !project.archived && matchesCategory(project)).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`]))),
     checkins: state.checkins, today, onToggle: toggleCheckin,
   }
+  const renderCategories = (manage: boolean) => <CheckinCategories filter={categoryFilter} onFilter={setCategoryFilter}
+    projects={manage ? state.projects : undefined} categoryOf={categoryOf}
+    onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
   const undoNotice = undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>
   function switchPhoneView(full: boolean) {
     setShowFullDashboard(full)
@@ -467,7 +482,7 @@ export default function App() {
 
   if (phoneScreen && !showFullDashboard && !activeToolId) return (
     <main className="phone-checkin">
-      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onAddProject={() => setDialogOpen(true)}
+      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onAddProject={() => setDialogOpen(true)} categories={renderCategories}
         status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
       <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
       {undoNotice}
@@ -569,6 +584,7 @@ export default function App() {
         </div>
 
         <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
+        {renderCategories(true)}
         <a className="habit-board-link" href="#habit-board">习惯看板 ↓</a>
         <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} />
         {!visibleProjects.length && (

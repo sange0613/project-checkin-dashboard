@@ -16,6 +16,7 @@ type Props = {
   onOpenDashboard?: () => void
   onAddProject?: () => void
   status?: ReactNode
+  categories?: (manage: boolean) => ReactNode
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -42,7 +43,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status, categories }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -114,6 +115,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
       {!todayOnly && onAddProject && <button type="button" onClick={onAddProject}>＋ 新增打卡项目</button>}
     </nav>}
+    {categories?.(!todayOnly)}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
     <div className="habit-summary">
       <div className="habit-progress"><strong>今日进度</strong><span>{completed}/{projects.length}</span><progress aria-label="今日进度" value={completed} max={Math.max(1, projects.length)} />{todayOnly && <time dateTime={todayKey}>{today.getMonth() + 1}月{today.getDate()}日</time>}</div>
