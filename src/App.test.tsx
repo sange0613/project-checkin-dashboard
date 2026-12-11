@@ -150,7 +150,12 @@ test('places the daily summary above the check-in views', () => {
   expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
   expect(summary).toHaveClass('stage-summary')
   expect(summary.nextElementSibling).toHaveClass('web-checkin-views')
-  expect(within(summary).getAllByRole('button')).toHaveLength(4)
+  expect(within(summary).getAllByRole('button')).toHaveLength(2)
+  expect(within(summary).getByRole('button', { name: /已打卡/ })).toBeVisible()
+  expect(within(summary).getByRole('button', { name: /未打卡/ })).toBeVisible()
+  const stages = within(screen.getByRole('region', { name: '设计项目管理' }))
+  expect(stages.getByRole('button', { name: /待推进/ })).toBeVisible()
+  expect(stages.getByRole('button', { name: /7天内到期/ })).toBeVisible()
 })
 
 test('pins hides restores and filters checkin projects', async () => {

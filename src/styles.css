@@ -801,7 +801,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .app-shell > .collapsible-section { margin: 0 24px; }
 .checkin-overview-heading { margin-bottom: 8px; }
 .checkin-overview-heading h2 { margin: 0; }
-.workspace > .today-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 10px; padding: 0; gap: 0; }
+.workspace > .today-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 10px; padding: 0; gap: 0; }
 .workspace > .today-summary button { min-width: 0; min-height: 64px; padding: 8px clamp(6px, 1.1vw, 16px); }
 .app-shell > .collapsible-section .section-toggle { min-height: 32px; }
 .app-shell > .collapsible-section .daily-random button { min-height: 70px; }

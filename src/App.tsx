@@ -24,13 +24,13 @@ import { InstallPanel } from './components/InstallPanel'
 import { saveRecovery } from './storage/recovery'
 import { readConflicts } from './storage/syncConflicts'
 import { eligibleRandomItems, readStageEvents, withStageEvent } from './domain/enhancements'
-import { addStageDays, hydrateStageProject } from './domain/projectStages'
+import { hydrateStageProject } from './domain/projectStages'
 import type { AppState, Project, StageProjectDraft, ViewMode } from './domain/types'
 import { toDateKey } from './domain/dateRanges'
 import { exportFullBackup, parseFullBackup, restoreToolBackups } from './storage/suiteBackup'
 import { createLocalCheckinRepository } from './storage/localCheckinRepository'
 import { useFlowlineBridge } from './hooks/useFlowlineBridge'
-import { scheduleProjects, linkKey } from './domain/flowline'
+import { linkKey } from './domain/flowline'
 import type { FlowBinding } from './domain/flowline'
 import { useSuiteSync } from '@app-sync'
 import { useTodoBridge } from './hooks/useTodoBridge'
@@ -175,7 +175,6 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
-  const [stageFilterRequest, setStageFilterRequest] = useState<{ filter: 'active' | 'dueSoon'; at: number }>()
   const [clock, setClock] = useState(() => Date.now())
   const [online, setOnline] = useState(navigator.onLine)
   const [conflictCount, setConflictCount] = useState(0)
@@ -273,14 +272,6 @@ export default function App() {
     update(current => ({ ...current, view: 'day', anchorDate: today.toISOString() }))
     requestAnimationFrame(() => document.getElementById('checkin-projects')?.scrollIntoView?.({ behavior: 'smooth' }))
   }
-  const showStages = (filter: 'active' | 'dueSoon') => {
-    window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))
-    setStageFilterRequest({ filter, at: Date.now() })
-    requestAnimationFrame(() => document.getElementById('section-stages')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
-  }
-  const stages = scheduleProjects(state.stageProjects,state.preferences||{},flowline)
-  const pendingCount = stages.filter(p => !p.taskCompleted && (p.flowline ? !p.flowline.allDone : p.taskStart <= currentDay && p.taskEnd >= currentDay)).length
-  const dueCount = stages.filter(p => !p.taskCompleted && p.taskEnd >= currentDay && p.taskEnd <= addStageDays(currentDay, 7)).length
   const todayCount = state.projects.filter(p => !p.archived && (state.checkins[p.id] ?? []).includes(currentDay)).length
 
   const setView = (view: ViewMode) => {
@@ -565,8 +556,6 @@ export default function App() {
         <nav className="today-summary stage-summary" aria-label="今日摘要">
           <button type="button" onClick={() => showCheckins('all')}><span>已打卡</span><strong>{todayCount}</strong></button>
           <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
-          <button type="button" onClick={() => showStages('active')}><span>待推进</span><strong>{pendingCount}</strong></button>
-          <button type="button" onClick={() => showStages('dueSoon')}><span>7天内到期</span><strong>{dueCount}</strong></button>
         </nav>
         <nav className="web-checkin-views" aria-label="网页版打卡视图">
           <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
@@ -613,7 +602,6 @@ export default function App() {
           flowline={flowline}
           preferences={state.preferences}
           onLink={bindFlowline}
-          filterRequest={stageFilterRequest}
           title={state.stageBoardTitle}
           labels={state.stageLabels}
           projects={state.stageProjects}
