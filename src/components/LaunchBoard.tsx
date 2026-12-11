@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Settings2 } from 'lucide-react'
 import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
 
@@ -36,7 +37,6 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   onAddShortcut?: (shortcut: Shortcut) => void
 }) {
   const [manage, setManage] = useState(false)
-  const [quickAdd, setQuickAdd] = useState(false)
   const [quickMessage, setQuickMessage] = useState('')
   const [recentShortcut, setRecentShortcut] = useState('')
   const [expanded, setExpanded] = useState(false)
@@ -81,10 +81,15 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   }
   return <section className="launch-board" aria-label="常用入口卡片">
     <header><h2>常用入口</h2><div className="launch-header-actions">
-      {onAddShortcut && <button type="button" className="ghost-button" aria-expanded={quickAdd} onClick={() => { setQuickAdd(!quickAdd); setQuickMessage('') }}>＋ 添加网址</button>}
-      <button type="button" className="ghost-button" aria-expanded={manage} onClick={() => setManage(!manage)}>{manage ? '完成' : '管理卡片'}</button>
+      <button type="button" className="icon-button launch-manage-toggle" aria-label={manage ? '关闭卡片管理' : '管理卡片'} title="添加网址与管理卡片" aria-expanded={manage} onClick={() => { setManage(!manage); setQuickMessage('') }}>
+        <Settings2 size={16} aria-hidden="true" />
+      </button>
+      <button type="button" className="ghost-button launch-expand" aria-expanded={manage || expanded}
+        aria-controls="launch-small-cards" disabled={manage} onClick={() => setExpanded(open => !open)}>
+        {manage || expanded ? '收起小方块' : '展开小方块'}
+      </button>
     </div></header>
-    {quickAdd && <form className="launch-quick-add" onSubmit={event => {
+    {manage && onAddShortcut && <form className="launch-quick-add" aria-label="添加网址到导航" onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       const address = String(fields.get('address') ?? '').trim()
@@ -100,14 +105,13 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       onAddShortcut?.({ label: name, short: Array.from(name)[0], href, pinned })
       setRecentShortcut(href)
       setExpanded(true)
-      setQuickAdd(false)
+      setManage(false)
       setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
     }}>
-      <input autoFocus name="address" aria-label="导航网址" inputMode="url" placeholder="粘贴网址，如 example.com" required />
+      <input name="address" aria-label="导航网址" inputMode="url" placeholder="粘贴网址，如 example.com" required />
       <input name="name" aria-label="导航名称" placeholder="名称（可选）" maxLength={32} />
       <label><input name="pinned" type="checkbox" defaultChecked /> 显示在右上角</label>
       <button type="submit" className="primary-button">添加</button>
-      <button type="button" className="ghost-button" onClick={() => { setQuickAdd(false); setQuickMessage('') }}>取消</button>
     </form>}
     {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
     {manage && <div className="launch-manage">
@@ -134,10 +138,6 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     {favorites.length > 0 && <div className="launch-favorites" role="group" aria-label="常用卡片栏">
       {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>}
-    <button type="button" className="ghost-button launch-expand" aria-expanded={manage || expanded}
-      aria-controls="launch-small-cards" disabled={manage} onClick={() => setExpanded(open => !open)}>
-      {manage || expanded ? '收起小方块' : '展开小方块'}
-    </button>
     {(manage || expanded) && <div className="launch-grid" id="launch-small-cards">
       {gridCards.map(card => <article key={card.id}>
           {renderCard(card)}

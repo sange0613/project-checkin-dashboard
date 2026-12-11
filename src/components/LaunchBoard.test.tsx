@@ -16,7 +16,10 @@ test('adds a pasted domain to the navigation without asking for a name or icon',
   }
   render(<Page />)
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /添加网址/ }))
+  const expand = screen.getByRole('button', { name: '展开小方块' })
+  expect(expand.closest('header')).toHaveTextContent('常用入口')
+  expect(expand.parentElement?.lastElementChild).toBe(expand)
+  await user.click(screen.getByRole('button', { name: '管理卡片' }))
   await user.type(screen.getByRole('textbox', { name: '导航网址' }), 'example.com/path')
   await user.click(screen.getByRole('button', { name: /^添加$/ }))
   expect(added).toHaveBeenCalledWith({ label: 'example.com', short: 'e', href: 'https://example.com/path', pinned: true })
