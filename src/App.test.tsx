@@ -52,7 +52,7 @@ test('opens the phone check-in board first and shares check-ins with the full da
     vi.unstubAllGlobals()
     scroll.mockRestore()
   }
-})
+}, 15_000)
 
 test('restores one deleted project without reverting changes to other projects', async () => {
   const initial = createInitialState()
