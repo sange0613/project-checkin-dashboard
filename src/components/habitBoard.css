@@ -151,12 +151,12 @@
 }
 .phone-checkin .habit-card .habit-action { grid-area: action; align-self: center; width: auto; min-width: 44px; min-height: 44px; }
 .phone-checkin .habit-card .habit-action svg { display: none; }
-.phone-checkin .habit-board .habit-tap-card {
+.habit-board .habit-tap-card {
   background: var(--habit-card);
   text-align: left;
   box-shadow: inset 0 0 0 1px transparent;
 }
-.phone-checkin .habit-board .habit-tap-card[aria-pressed="true"] {
+.habit-board .habit-tap-card[aria-pressed="true"] {
   background: var(--phone-card-done, #6546a6);
   color: var(--phone-card-ink, #fff);
   --habit-accent: var(--phone-card-ink, #fff);
@@ -164,7 +164,7 @@
   --phone-dot-filled: var(--phone-card-ink, #fff);
   --phone-dot-empty: var(--phone-card-empty-dot, #9b83cb);
 }
-.phone-checkin .habit-board[data-habit-theme="mono"] {
+.habit-board[data-habit-theme="mono"] {
   --phone-card-done: #e2e2dc;
   --phone-card-ink: #222220;
   --phone-card-icon-bg: #c9c9c3;
@@ -191,23 +191,24 @@
   --habit-square: 140px;
   flex: 0 0 var(--habit-square);
   aspect-ratio: 1;
-  grid-template-rows: 32px minmax(0, 1fr) 28px;
+  grid-template-rows: 32px minmax(0, 1fr);
   padding: 7px 9px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px #8883;
+  position: relative;
 }
-.habit-category-row .habit-card[data-checked="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--habit-accent) 50%, transparent); }
+.habit-board .habit-category-row .habit-tap-card { box-shadow: inset 0 0 0 1px #8883; }
+.habit-board .habit-category-row .habit-tap-card:hover { box-shadow: inset 0 0 0 1px var(--habit-accent); }
+.habit-category-row .habit-tap-status { position: absolute; inset: auto 7px 6px auto; min-width: 0; }
 .habit-category-row .habit-card .habit-dots {
   width: 77px;
   grid-template-columns: repeat(7, 11px);
   grid-template-rows: repeat(6, 11px);
   align-self: center;
 }
-.habit-board .habit-category-row .habit-action { min-height: 28px; border-radius: 7px; }
-.habit-category-row .habit-card[data-checked="false"] .habit-action { box-shadow: inset 0 0 0 1px #8883; }
+.habit-category-row .habit-dots i[data-done="false"] { background: var(--phone-dot-empty, var(--habit-dot)); }
 @media (pointer: coarse) {
-  .habit-category-row .habit-card { --habit-square: 156px; grid-template-rows: 32px minmax(0, 1fr) 44px; }
-  .habit-board .habit-category-row .habit-action { min-height: 44px; }
+  .habit-category-row .habit-card { --habit-square: 156px; }
 }
 .habit-category-row .habit-name strong,
 .phone-checkin .habit-name strong {

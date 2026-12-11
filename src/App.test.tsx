@@ -265,7 +265,7 @@ test('edits the title and creates a project', async () => {
   await user.click(screen.getByRole('button', { name: '创建' }))
   expect(screen.getByRole('button', { name: '官网重构' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: '习惯看板' }))
-  expect(screen.getByRole('button', { name: '查看 官网重构 的打卡详情' })).toBeVisible()
+  expect(screen.getByRole('button', { name: /官网重构 .* 打卡$/ })).toBeVisible()
 })
 
 test('switches between daily weekly and monthly views', async () => {
@@ -448,8 +448,11 @@ test('switches the web check-in area between the table and habit board', async (
   expect(board.closest('.checkin-view-stack')?.firstElementChild).toHaveAttribute('inert')
   expect(board.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   for (const [category, project] of [['生活类', '晨读'], ['工作类', '设计'], ['未分类', '其他']]) {
-    expect(within(within(board).getByRole('region', { name: category })).getByRole('button', { name: `查看 ${project} 的打卡详情` })).toBeVisible()
+    expect(within(within(board).getByRole('region', { name: category })).getByRole('button', { name: new RegExp(`${project} .* 打卡$`) })).toBeVisible()
   }
+  const life = within(board).getByRole('button', { name: /晨读 .* 打卡$/ })
+  await userEvent.click(life)
+  expect(life).toHaveAttribute('aria-pressed', 'true')
   expect(within(board).getByLabelText('看板打卡日期').parentElement).toContainElement(within(board).getByRole('progressbar', { name: '今日进度' }))
   expect(screen.queryByRole('button', { name: '回到本月' })).not.toBeInTheDocument()
   await userEvent.click(views.getByRole('button', { name: '打卡表' }))

@@ -147,16 +147,17 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
         const dates = new Set(checkins[item.id])
         const category = categoryOf?.(item.id)
         const label = <>{category ? <CheckinCategoryBadge category={category} /> : <span className="habit-icon"><HabitIcon name={item.name} /></span>}<strong title={item.name}>{item.name}</strong></>
-        if (todayOnly) {
-          const done = dates.has(todayKey)
+        if (todayOnly || groups) {
+          const day = todayOnly ? todayKey : selected
+          const done = dates.has(day)
           return <button key={item.id} type="button" className="habit-card habit-tap-card" aria-pressed={done}
-            aria-label={`${item.name} ${todayKey} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
+            disabled={day > todayKey} aria-label={`${item.name} ${day} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, day)}>
             <span className="habit-name">{label}</span>
-            <MonthDots days={days} checked={dates} selected={todayKey} />
-            <span className="habit-tap-status" aria-hidden="true">{done ? <Check size={25} strokeWidth={2.8} /> : '未打卡'}</span>
+            <MonthDots days={days} checked={dates} selected={day} />
+            <span className="habit-tap-status" aria-hidden="true">{done ? <Check size={todayOnly ? 25 : 20} strokeWidth={2.8} /> : todayOnly ? '未打卡' : null}</span>
           </button>
         }
-        return <article className="habit-card" key={item.id} data-checked={dates.has(selected)}>
+        return <article className="habit-card" key={item.id}>
           <button type="button" className="habit-name" aria-label={`查看 ${item.name} 的打卡详情`} onClick={event => { trigger.current = event.currentTarget; setProjectId(item.id) }}>{label}</button>
           <MonthDots days={days} checked={dates} selected={selected} />
           {checkButton(item, dates)}
