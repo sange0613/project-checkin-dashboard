@@ -166,13 +166,17 @@ test('pins hides restores and filters checkin projects', async () => {
   expect(screen.getAllByTestId('project-row')).toHaveLength(2)
 })
 
-test('remembers section collapse on this device', async () => {
+test('keeps both daily tools behind one collapsed settings button', async () => {
   const { unmount } = render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: '今日随机' }))
-  expect(screen.getByRole('button', { name: '今日随机' })).toHaveAttribute('aria-expanded', 'false')
+  const toggle = screen.getByRole('button', { name: '今日随机与不为清单' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('region', { name: '不为清单' })).not.toBeInTheDocument()
+  await userEvent.click(toggle)
+  expect(screen.getByRole('heading', { name: '今日随机' })).toBeVisible()
+  expect(screen.getByRole('region', { name: '不为清单' })).toBeVisible()
   unmount()
   render(<App />)
-  expect(screen.getByRole('button', { name: '今日随机' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('button', { name: '今日随机与不为清单' })).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('renders the default editable page title', () => {
@@ -185,6 +189,7 @@ test('renders the default editable page title', () => {
 test('edits six not-doing list items below the random panel', async () => {
   const user = userEvent.setup()
   render(<App />)
+  await user.click(screen.getByRole('button', { name: '今日随机与不为清单' }))
   const list = screen.getByRole('region', { name: '不为清单' })
   const inputs = within(list).getAllByRole('textbox')
   expect(inputs).toHaveLength(6)

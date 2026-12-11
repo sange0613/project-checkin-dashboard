@@ -170,6 +170,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => ({ ...repository.load(), anchorDate: new Date().toISOString() }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
@@ -542,19 +543,12 @@ export default function App() {
       ) : (
         <>
           <nav className="dashboard-jumps" aria-label="页面分区">
-            <a href="#dashboard-today">今日</a>
             <a href="#dashboard-checkins" onClick={() => setWebCheckinView('table')}>项目打卡</a>
             <a href="#section-stages" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'stages' }))}>阶段与排期</a>
             <a href="#dashboard-checkins" onClick={() => setWebCheckinView('habits')}>习惯看板</a>
             <a href="#section-activity" onClick={() => window.dispatchEvent(new CustomEvent('open-section', { detail: 'activity' }))}>打卡统计</a>
             <a href="#dashboard-settings">设置与同步</a>
           </nav>
-          <section id="dashboard-today" className="dashboard-today" aria-label="今日安排">
-          <CollapsibleSection id="random" title="今日随机">
-            <DailyRandomPanel key={todayKey} categories={state.randomCategories} candidates={state.randomCategories.map(category => ({ ...category, items: eligibleRandomItems(category, state.dailyRandomResults, todayKey, Number(state.preferences?.randomAvoidDays ?? 7)) }))} results={state.dailyRandomResults[todayKey] ?? {}} onResult={saveRandomResult} />
-          </CollapsibleSection>
-          <CollapsibleSection id="not-doing" title="不为清单"><NotDoingList items={state.notDoingItems} onChange={updateNotDoingItem} /></CollapsibleSection>
-          </section>
 
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
@@ -646,6 +640,18 @@ export default function App() {
             <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
           </div>
         </footer>
+        <div className="dashboard-daily-tools">
+          <button type="button" className="section-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
+            onClick={() => setDailyToolsOpen(open => !open)}>
+            今日随机与不为清单 <ChevronDown size={15} aria-hidden="true" />
+          </button>
+          <div id="dashboard-daily-tools" hidden={!dailyToolsOpen}>
+            <h3>今日随机</h3>
+            <DailyRandomPanel key={todayKey} categories={state.randomCategories} candidates={state.randomCategories.map(category => ({ ...category, items: eligibleRandomItems(category, state.dailyRandomResults, todayKey, Number(state.preferences?.randomAvoidDays ?? 7)) }))} results={state.dailyRandomResults[todayKey] ?? {}} onResult={saveRandomResult} />
+            <h3>不为清单</h3>
+            <div id="section-not-doing"><NotDoingList items={state.notDoingItems} onChange={updateNotDoingItem} /></div>
+          </div>
+        </div>
         <details className="dashboard-more-settings" id="dashboard-more-settings">
         <summary className="section-toggle">更多设置<span aria-hidden="true"><ChevronDown size={15} /></span></summary>
         <div className="bottom-panels">
