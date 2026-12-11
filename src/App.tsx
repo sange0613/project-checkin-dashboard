@@ -640,20 +640,19 @@ export default function App() {
             <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
           </div>
         </footer>
-        <div className="dashboard-daily-tools">
-          <button type="button" className="section-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
+        <div className="dashboard-settings-disclosures">
+          <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
             onClick={() => setDailyToolsOpen(open => !open)}>
-            今日随机与不为清单 <ChevronDown size={15} aria-hidden="true" />
+            今日随机与不为清单 <ChevronDown size={13} aria-hidden="true" />
           </button>
-          <div id="dashboard-daily-tools" hidden={!dailyToolsOpen}>
+          <div id="dashboard-daily-tools" className="dashboard-daily-tools" hidden={!dailyToolsOpen}>
             <h3>今日随机</h3>
             <DailyRandomPanel key={todayKey} categories={state.randomCategories} candidates={state.randomCategories.map(category => ({ ...category, items: eligibleRandomItems(category, state.dailyRandomResults, todayKey, Number(state.preferences?.randomAvoidDays ?? 7)) }))} results={state.dailyRandomResults[todayKey] ?? {}} onResult={saveRandomResult} />
             <h3>不为清单</h3>
             <div id="section-not-doing"><NotDoingList items={state.notDoingItems} onChange={updateNotDoingItem} /></div>
           </div>
-        </div>
         <details className="dashboard-more-settings" id="dashboard-more-settings">
-        <summary className="section-toggle">更多设置<span aria-hidden="true"><ChevronDown size={15} /></span></summary>
+        <summary className="section-toggle">更多设置<ChevronDown size={13} aria-hidden="true" /></summary>
         <div className="bottom-panels">
           <RecycleBinPanel onRestore={restoreRecycled} />
           <RecoveryPanel state={state} onRestore={next => update(() => next)} />
@@ -671,6 +670,7 @@ export default function App() {
           <p className="dashboard-usage">点击格子可打卡或取消。标题和项目名称可直接编辑。</p>
         </div>
         </details>
+        </div>
         {!desktopLocalOnly ? <SuiteSyncPanel
           code={suiteSync.codeInput}
           connected={Boolean(suiteSync.connectedCode)}
