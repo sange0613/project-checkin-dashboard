@@ -177,3 +177,14 @@
   .phone-checkin .habit-card .habit-dots { --phone-dot-step: 10px; }
 }
 .habit-phone-status { margin-top: 12px; color: var(--habit-muted); font-size: 12px; text-align: center; }
+.habit-compact-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 4px 8px; margin-bottom: 8px; }
+.habit-compact-summary input { min-height: 30px; max-width: 100%; background: var(--habit-soft); color: var(--habit-text); border: 0; border-radius: 6px; padding: 2px 7px; font: inherit; font-size: 12px; }
+.habit-compact-summary button { min-height: 30px; font-size: 12px; }
+.habit-compact-summary .habit-progress { flex: 1 1 150px; }
+.habit-compact-summary progress { max-width: 180px; }
+.habit-category-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: start; gap: 8px; padding-block: 5px; }
+.habit-category-row + .habit-category-row { border-top: 1px solid #8883; }
+.habit-category-row h3 { margin: 5px 0 0; font-size: 13px; }
+.habit-category-row h3 small { display: block; font-size: 11px; color: var(--habit-muted); }
+.habit-category-row .habit-cards { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
+.habit-category-row .habit-card { flex: 0 0 118px; aspect-ratio: auto; }

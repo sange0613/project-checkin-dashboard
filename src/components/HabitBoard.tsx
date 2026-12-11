@@ -17,6 +17,7 @@ type Props = {
   onAddProject?: () => void
   status?: ReactNode
   categories?: (manage: boolean) => ReactNode
+  groups?: { label: string; projects: Project[] }[]
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -43,7 +44,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status, categories }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onAddProject, status, categories, groups }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -63,6 +64,7 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
   const days = getMonthDays(selectedDate)
   const week = getWeekPeriods(today).at(-1)!.dateKeys
   const completed = projects.filter(item => checkins[item.id]?.includes(todayKey)).length
+  const selectedCompleted = groups && selected !== todayKey ? projects.filter(item => checkins[item.id]?.includes(selected)).length : completed
   const detailDates = new Set(project ? checkins[project.id] : [])
 
   useEffect(() => {
@@ -117,6 +119,14 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
     </nav>}
     {categories?.(!todayOnly)}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
+    {groups ? <div className="habit-summary habit-compact-summary">
+      <input type="date" aria-label="看板打卡日期" value={selected} max={todayKey} onChange={event => {
+        const value = event.currentTarget.value
+        if (value && value <= todayKey) setDateKey(value === todayKey ? undefined : value)
+      }} />
+      {selected !== todayKey && <button type="button" onClick={() => setDateKey(undefined)}>今天</button>}
+      <div className="habit-progress"><strong>{selected === todayKey ? '今日进度' : '当日进度'}</strong><span>{selectedCompleted}/{projects.length}</span><progress aria-label={selected === todayKey ? '今日进度' : '当日进度'} value={selectedCompleted} max={Math.max(1, projects.length)} /></div>
+    </div> : <>
     <div className="habit-summary">
       <div className="habit-progress"><strong>今日进度</strong><span>{completed}/{projects.length}</span><progress aria-label="今日进度" value={completed} max={Math.max(1, projects.length)} />{todayOnly && <time dateTime={todayKey}>{today.getMonth() + 1}月{today.getDate()}日</time>}</div>
       {!todayOnly && <div className="habit-week" role="group" aria-label="本周日期">
@@ -129,8 +139,9 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <button type="button" aria-label="看板下个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
       {selected !== todayKey && <button type="button" onClick={() => setDateKey(undefined)}>今天</button>}
     </div>}
-    <div className="habit-cards">
-      {projects.map(item => {
+    </>}
+    {(groups ?? [{ label: '', projects }]).map(group => {
+      const cards = group.projects.map(item => {
         const dates = new Set(checkins[item.id])
         const label = <><span className="habit-icon"><HabitIcon name={item.name} /></span><strong>{item.name}</strong></>
         if (todayOnly) {
@@ -147,8 +158,12 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
           <MonthDots days={days} checked={dates} selected={selected} />
           {checkButton(item, dates)}
         </article>
-      })}
-    </div>
+      })
+      return groups ? <section className="habit-category-row" key={group.label} aria-label={group.label}>
+        <h3>{group.label}<small>{group.projects.length}</small></h3>
+        <div className="habit-cards" tabIndex={0} role="group" aria-label={`${group.label}习惯卡片`}>{cards}</div>
+      </section> : <div className="habit-cards" key="ungrouped">{cards}</div>
+    })}
     {!projects.length && <p className="habit-empty">{todayOnly ? '还没有打卡项目，可到「记录」添加。' : '添加项目后，习惯会显示在这里。'}</p>}
     </>}
     {status && <footer className="habit-phone-status">{status}</footer>}

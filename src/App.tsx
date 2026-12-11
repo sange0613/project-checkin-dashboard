@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Moon, P
 import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
-import { CheckinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
+import { CheckinCategories, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
 import { HabitBoard } from './components/HabitBoard'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
@@ -605,7 +605,10 @@ export default function App() {
           </div>
         )}
         </div>
-        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps} /></div>
+        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
+          groups={([...checkinCategories, ['', '未分类']] as const).map(([id, label]) => ({
+            label, projects: habitProps.projects.filter(project => categoryOf(project.id) === id),
+          })).filter(group => group.projects.length > 0)} /></div>
 
         <CollapsibleSection id="stages" title="阶段与排期">
         <ProjectStageBoard
