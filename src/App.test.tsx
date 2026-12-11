@@ -156,19 +156,13 @@ test('keeps the page usable and exposes backup export when primary storage is fu
   } finally { spy.mockRestore() }
 })
 
-test('places the daily summary above the check-in views', () => {
+test('keeps the check-in views without the daily summary', () => {
   render(<App />)
-  const summary = screen.getByRole('navigation', { name: '今日摘要' })
-  expect(summary.parentElement).toHaveClass('workspace')
-  expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
-  expect(summary).toHaveClass('stage-summary')
-  expect(summary.nextElementSibling).toHaveClass('period-toolbar')
+  expect(screen.queryByRole('navigation', { name: '今日摘要' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '今日打卡' })).not.toBeInTheDocument()
   const controls = screen.getByRole('navigation', { name: '网页版打卡视图' }).parentElement!
   expect(within(controls).getByRole('button', { name: '分类筛选：全部' })).toBeVisible()
   expect(controls.lastElementChild).toContainElement(within(controls).getByRole('button', { name: '回到本月' }))
-  expect(within(summary).getAllByRole('button')).toHaveLength(2)
-  expect(within(summary).getByRole('button', { name: /已打卡/ })).toBeVisible()
-  expect(within(summary).getByRole('button', { name: /未打卡/ })).toBeVisible()
   const stages = within(screen.getByRole('region', { name: '设计项目管理' }))
   expect(stages.getByRole('button', { name: /待推进/ })).toBeVisible()
   expect(stages.getByRole('button', { name: /7天内到期/ })).toBeVisible()

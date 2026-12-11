@@ -138,7 +138,6 @@ html:has(.thoughts-expanded) { overflow: hidden; }
   .checkin-toolbar-controls { justify-content: flex-start; margin-inline-start: 0; }
   .checkin-toolbar-controls .month-navigation { margin-inline-start: 0; }
 }
-.dashboard-workspace > .today-summary { margin-bottom: 6px; }
 .dashboard-workspace .project-filter { padding-block: 4px; }
 .dashboard-workspace > .stage-portfolio-section,
 .dashboard-workspace > #section-activity,
@@ -172,8 +171,8 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .collapsible-section { margin: 14px 0; scroll-margin-top: 18px; }
 .section-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border: 0; background: transparent; color: #888; font: inherit; font-size: 12px; cursor: pointer; }
 .collapsible-section [hidden] { display: none; }
-.today-summary, .project-filter { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 0; }
-.today-summary button, .project-filter button, .period-meta button { padding: 4px 0; background: transparent; border: 0; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.project-filter { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 0; }
+.project-filter button, .period-meta button { padding: 4px 0; background: transparent; border: 0; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .project-filter { color: #888; }
 .checkin-toolbar-controls .checkin-category-toggle { min-height: 36px; }
 .habit-board .habit-phone-nav .checkin-category-toggle { flex: 0 0 44px; width: 44px; padding: 0; margin-inline-start: auto; }
@@ -223,7 +222,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
   .grid-day .progress-grid { grid-template-columns: 175px repeat(var(--time-columns), minmax(32px, 1fr)) 225px; }
   .grid-week .progress-grid, .grid-month .progress-grid { grid-template-columns: 175px repeat(12, minmax(42px, 1fr)) 225px; }
   .checkin-cell { min-height: 36px; }
-  .today-summary button, .project-filter button, .section-toggle, .shortcut-setting-row button { min-height: 44px; }
+  .project-filter button, .section-toggle, .shortcut-setting-row button { min-height: 44px; }
   .stage-portfolio-rail { display: none; }
   .stage-touch-select { display: block !important; min-height: 44px; max-width: 100%; border: 1px solid #8884; border-radius: 6px; background: var(--theme-surface); color: inherit; }
   .top-actions { flex-wrap: nowrap; }
@@ -818,10 +817,6 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .shortcut-order-list button:disabled { opacity: .25; cursor: default; }
 .shortcut-setting-row { grid-template-columns: 40px minmax(70px, 1fr) minmax(120px, 3fr) repeat(3, auto); }
 .app-shell > .collapsible-section { margin: 0 24px; }
-.checkin-overview-heading { margin-bottom: 8px; }
-.checkin-overview-heading h2 { margin: 0; }
-.workspace > .today-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 10px; padding: 0; gap: 0; }
-.workspace > .today-summary button { min-width: 0; min-height: 64px; padding: 8px clamp(6px, 1.1vw, 16px); }
 .app-shell > .collapsible-section .section-toggle { min-height: 32px; }
 .app-shell > .collapsible-section .daily-random button { min-height: 70px; }
 #section-not-doing .not-doing-list { grid-template-columns: repeat(6, minmax(100px, 1fr)); }

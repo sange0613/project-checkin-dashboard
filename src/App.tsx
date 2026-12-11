@@ -269,13 +269,6 @@ export default function App() {
     project.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   ).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))
   const setPreference = (key: string, value: string | number | boolean) => update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }))
-  const showCheckins = (filter: 'all' | 'unchecked') => {
-    setWebCheckinView('table')
-    setProjectFilter(filter); setQuery('')
-    update(current => ({ ...current, view: 'day', anchorDate: today.toISOString() }))
-    requestAnimationFrame(() => document.getElementById('checkin-projects')?.scrollIntoView?.({ behavior: 'smooth' }))
-  }
-  const todayCount = state.projects.filter(p => !p.archived && (state.checkins[p.id] ?? []).includes(currentDay)).length
 
   const setView = (view: ViewMode) => {
     setWebCheckinView('table')
@@ -629,13 +622,6 @@ export default function App() {
           </div>
         )}
 
-        <header className="stage-portfolio-heading checkin-overview-heading">
-          <h2 className="stage-portfolio-title">今日打卡</h2>
-        </header>
-        <nav className="today-summary stage-summary" aria-label="今日摘要">
-          <button type="button" onClick={() => showCheckins('all')}><span>已打卡</span><strong>{todayCount}</strong></button>
-          <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
-        </nav>
         <div className="period-toolbar">
           <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
             <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
