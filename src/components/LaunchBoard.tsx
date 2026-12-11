@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Settings2 } from 'lucide-react'
+import { ChevronDown, Settings2 } from 'lucide-react'
 import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
 
@@ -84,9 +84,10 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       <button type="button" className="icon-button launch-manage-toggle" aria-label={manage ? '关闭卡片管理' : '管理卡片'} title="添加网址与管理卡片" aria-expanded={manage} onClick={() => { setManage(!manage); setQuickMessage('') }}>
         <Settings2 size={16} aria-hidden="true" />
       </button>
-      <button type="button" className="ghost-button launch-expand" aria-expanded={manage || expanded}
+      <button type="button" className="icon-button launch-expand" aria-expanded={manage || expanded}
+        aria-label={manage || expanded ? '收起小方块' : '展开小方块'}
         aria-controls="launch-small-cards" disabled={manage} onClick={() => setExpanded(open => !open)}>
-        {manage || expanded ? '收起小方块' : '展开小方块'}
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
     </div></header>
     {manage && onAddShortcut && <form className="launch-quick-add" aria-label="添加网址到导航" onSubmit={event => {

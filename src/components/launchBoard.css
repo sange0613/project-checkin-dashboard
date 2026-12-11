@@ -32,7 +32,7 @@
 .launch-icon { width: 30px; height: 30px; font-size: 16px; }
 .launch-favorites .launch-icon { width: 42px; height: 42px; font-size: 19px; }
 .launch-favorites .launch-card strong { font-size: 14px; }
-.launch-expand { white-space: nowrap; }
+.launch-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
 .launch-manage-toggle[aria-expanded="true"] { background: var(--theme-surface); }
 .launch-header-actions, .launch-quick-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .launch-header-actions { justify-content: flex-end; }
