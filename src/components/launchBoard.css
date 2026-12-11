@@ -12,9 +12,9 @@
 .launch-manage input { min-width: 0; max-width: 100%; padding: 6px; }
 .launch-manage button { min-height: 32px; }
 .launch-favorites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
-.launch-favorites > div { min-width: 0; }
-.launch-favorite-with-expand { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
-.launch-favorite-with-expand .launch-expand { width: 30px; min-height: 36px; padding: 0; }
+.launch-favorites > div { min-width: 0; display: grid; }
+.launch-favorite-with-expand { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 3px; }
+.launch-favorite-with-expand .launch-expand { align-self: center; width: 30px; min-height: 36px; padding: 0; }
 .launch-favorites .launch-card { min-height: 66px; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 10px; row-gap: 3px; }
 .launch-favorites .launch-icon { grid-row: span 2; }
 .launch-favorite-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -23,12 +23,13 @@
 @media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .launch-board { padding-block: 8px 10px; }
-.launch-grid, .launch-favorites { gap: 6px; }
-.launch-favorites { margin-bottom: 6px; }
+.launch-grid { gap: 6px; }
+.launch-favorites { gap: 4px; margin-bottom: 0; }
+.launch-favorites:has(+ .launch-grid) { margin-bottom: 6px; }
 .launch-card { min-height: 88px; padding: 8px; gap: 3px; }
-.launch-favorites .launch-card { min-height: 80px; padding: 12px; }
+.launch-favorites .launch-card { box-sizing: border-box; height: 64px; min-height: 64px; padding: 6px 8px; column-gap: 7px; line-height: 1.25; }
 .launch-icon { width: 30px; height: 30px; font-size: 16px; }
-.launch-favorites .launch-icon { width: 42px; height: 42px; font-size: 19px; }
+.launch-favorites .launch-icon { width: 36px; height: 36px; font-size: 17px; }
 .launch-favorites .launch-card strong { font-size: 14px; }
 .launch-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
 .launch-quick-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -47,7 +48,7 @@
 .launch-settings-list li span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 540px) {
   .launch-favorites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .launch-favorites .launch-card { grid-template-columns: minmax(0, 1fr); padding: 7px; }
-  .launch-favorites .launch-icon { grid-row: auto; width: 32px; height: 32px; font-size: 16px; }
+  .launch-favorites .launch-card { padding: 5px; column-gap: 5px; }
+  .launch-favorites .launch-icon { width: 26px; height: 26px; font-size: 14px; }
   .launch-favorites .launch-card strong { font-size: 12px; }
 }
