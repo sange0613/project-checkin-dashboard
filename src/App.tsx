@@ -619,8 +619,8 @@ export default function App() {
         <>
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
-        {searchOpen && webCheckinView === 'table' && (
-          <div className="search-bar">
+        {searchOpen && (
+          <div className="search-bar" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
             <Search size={16} />
             <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
           </div>
@@ -634,7 +634,7 @@ export default function App() {
           <button type="button" onClick={() => showCheckins('unchecked')}><span>未打卡</span><strong>{state.projects.filter(p => !p.archived && !(state.checkins[p.id] ?? []).includes(todayKey)).length}</strong></button>
         </nav>
         <div className="period-toolbar">
-          <div hidden={webCheckinView !== 'table'}>
+          <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
             <p className="eyebrow">{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
             <h1>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
             <p className="period-meta" role="status"><span className="sync-dot" data-pending={suiteSync.status === 'syncing' || !online} />{syncSummary}{conflictCount > 0 && <button onClick={() => { openSettings(); const panel = document.querySelector<HTMLDetailsElement>('#recovery-panel'); const settings = document.querySelector<HTMLDetailsElement>('#dashboard-more-settings'); if (panel && settings) { settings.open = true; panel.open = true; panel.scrollIntoView?.({ behavior: 'smooth' }) } }}> · {conflictCount} 项冲突待确认</button>}</p>
@@ -645,20 +645,21 @@ export default function App() {
               <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
             </nav>
             {renderCategories(true)}
-          {webCheckinView === 'table' && state.view === 'day' && (
-            <div className="month-navigation">
+          {state.view === 'day' && (
+            <div className="month-navigation" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
               <button className="icon-button" aria-label="上一个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17} /></button>
               <button className="today-button" onClick={() => update((current) => ({ ...current, anchorDate: today.toISOString() }))}>回到本月</button>
               <button className="icon-button" aria-label="下一个月" onClick={() => moveMonth(1)}><ChevronRight size={17} /></button>
             </div>
           )}
-          {webCheckinView === 'table' && state.view !== 'day' && (
-            <div className="intensity-legend"><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
+          {state.view !== 'day' && (
+            <div className="intensity-legend" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}><span>少</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-intensity={level} />)}<span>多</span></div>
           )}
           </div>
         </div>
 
-        <div hidden={webCheckinView !== 'table'}>
+        <div className="checkin-view-stack">
+        <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
         <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
         <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
         {!visibleProjects.length && (
@@ -670,10 +671,11 @@ export default function App() {
           </div>
         )}
         </div>
-        <div className="web-habit-view" hidden={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
+        <div className="web-habit-view" data-inactive={webCheckinView !== 'habits'} aria-hidden={webCheckinView !== 'habits'} inert={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
           groups={([...checkinCategories, ['', '未分类']] as const).map(([id, label]) => ({
             label, projects: habitProps.projects.filter(project => categoryOf(project.id) === id),
           })).filter(group => group.projects.length > 0)} /></div>
+        </div>
 
         <CollapsibleSection id="stages" title="阶段与排期">
         <ProjectStageBoard

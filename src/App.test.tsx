@@ -442,6 +442,7 @@ test('switches the web check-in area between the table and habit board', async (
   const views = within(screen.getByRole('navigation', { name: '网页版打卡视图' }))
   await userEvent.click(views.getByRole('button', { name: '习惯看板' }))
   const board = screen.getByRole('region', { name: '习惯看板' })
+  expect(board.closest('.checkin-view-stack')?.firstElementChild).toHaveAttribute('inert')
   expect(board.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   for (const [category, project] of [['生活类', '晨读'], ['工作类', '设计'], ['未分类', '其他']]) {
     expect(within(within(board).getByRole('region', { name: category })).getByRole('button', { name: `查看 ${project} 的打卡详情` })).toBeVisible()
