@@ -342,6 +342,8 @@ export default function App() {
 
   const monthTitle = `${anchor.getFullYear()} 年 ${anchor.getMonth() + 1} 月`
   const todayKey = toDateKey(today)
+  const activeCheckinProjects = state.projects.filter(project => !project.archived)
+  const todayCheckinCount = activeCheckinProjects.filter(project => state.checkins[project.id]?.includes(todayKey)).length
   const lastSyncLabel = suiteSync.lastSyncedAt
     ? Date.now() - suiteSync.lastSyncedAt < 60_000
       ? '刚刚'
@@ -630,6 +632,7 @@ export default function App() {
           </div>
           <div className="checkin-toolbar-controls">
             <nav className="web-checkin-views" aria-label="网页版打卡视图">
+              <span className="web-checkin-count" aria-label={`今日打卡 ${todayCheckinCount} 项，共 ${activeCheckinProjects.length} 项`} title="今日已打卡数／项目总数">{todayCheckinCount}/{activeCheckinProjects.length}</span>
               <button type="button" aria-pressed={webCheckinView === 'table'} onClick={() => setWebCheckinView('table')}>打卡表</button>
               <button type="button" aria-pressed={webCheckinView === 'habits'} onClick={() => setWebCheckinView('habits')}>习惯看板</button>
             </nav>

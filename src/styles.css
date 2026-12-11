@@ -95,6 +95,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .dashboard-daily-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .dashboard-daily-tools h3 { margin: 10px 0 6px; font-size: 13px; }
 .web-checkin-views { display: flex; gap: 4px; margin-bottom: 7px; }
+.web-checkin-count { display: inline-flex; align-items: center; padding-inline: 6px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .web-checkin-views button { min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .web-checkin-views button[aria-pressed="true"] { background: #8882; border-color: #8883; font-weight: 700; }
 .web-habit-view > .habit-board { margin-top: 10px; }

@@ -161,6 +161,7 @@ test('keeps the check-in views without the daily summary', () => {
   expect(screen.queryByRole('navigation', { name: '今日摘要' })).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: '今日打卡' })).not.toBeInTheDocument()
   const controls = screen.getByRole('navigation', { name: '网页版打卡视图' }).parentElement!
+  expect(within(controls).getByLabelText('今日打卡 0 项，共 0 项')).toHaveTextContent('0/0')
   expect(within(controls).getByRole('button', { name: '分类筛选：全部' })).toBeVisible()
   expect(controls.lastElementChild).toContainElement(within(controls).getByRole('button', { name: '回到本月' }))
   const stages = within(screen.getByRole('region', { name: '设计项目管理' }))
