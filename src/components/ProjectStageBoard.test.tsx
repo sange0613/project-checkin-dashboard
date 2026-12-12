@@ -30,7 +30,7 @@ function renderBoard() {
 test('shows the summary and gantt while keeping project details collapsed by default', async () => {
   renderBoard()
 
-  const summary = screen.getByRole('generic', { name: '项目数据总览' })
+  const summary = screen.getByRole('group', { name: '项目数据总览' })
   expect(within(summary).getByRole('button', { name: /全部项目.*1.*所有项目/ })).toBeVisible()
   expect(screen.getByRole('region', { name: '项目排期' })).toBeVisible()
   const toggle = screen.getByRole('button', { name: '展开项目明细' })
@@ -145,6 +145,14 @@ test('hides completed projects by default and locates projects due within seven 
   expect(within(projectList).getByText('阶段完结但任务未完结')).toBeVisible()
   expect(within(projectList).queryByText('尚未开始')).not.toBeInTheDocument()
   expect(within(projectList).queryByText('服务已完结')).not.toBeInTheDocument()
+
+  const overview = screen.getByRole('group', { name: '项目数据总览' })
+  const scrollToOverview = vi.fn()
+  Object.defineProperty(overview, 'scrollIntoView', { value: scrollToOverview })
+  await user.click(screen.getByRole('button', { name: '返回总览' }))
+  expect(scrollToOverview).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+  expect(overview).toHaveFocus()
+  expect(screen.getByRole('combobox', { name: '筛选阶段项目' })).toHaveValue('active')
 
   await user.click(screen.getByRole('button', { name: '收起项目明细' }))
   await user.click(screen.getByRole('button', { name: /7天内到期.*1.*点击定位/ }))

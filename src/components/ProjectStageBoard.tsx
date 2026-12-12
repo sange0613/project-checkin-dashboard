@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownUp, CalendarDays, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDownUp, ArrowUp, CalendarDays, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
   PROJECT_STAGES,
   addStageDays,
@@ -234,6 +234,11 @@ function StageNameEditor({ labels, onClose, onSave }: { labels: string[]; onClos
 }
 
 const emptyFlowline:FlowState={data:{projects:[]},ready:false,status:'连接同一同步码后可关联流程项目',at:0,cached:false}
+function scrollToStageSection(section: HTMLElement | null) {
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  section?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+}
+
 export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
@@ -244,14 +249,14 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
   const [stageEditorOpen, setStageEditorOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   useEffect(() => { if (filterRequest) { setFilter(filterRequest.filter); setQuery(''); setSort('taskEnd'); setSortDirection('asc') } }, [filterRequest])
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const detailsRef = useRef<HTMLDivElement>(null)
   const projectListRef = useRef<HTMLDivElement>(null)
   const [listVisit, setListVisit] = useState(0)
   useEffect(() => {
     if (!listVisit) return
-    const list = projectListRef.current
-    list?.focus({ preventScroll: true })
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    list?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+    projectListRef.current?.focus({ preventScroll: true })
+    scrollToStageSection(detailsRef.current)
   }, [listVisit])
   const hydratedProjects = useMemo(() => scheduleProjects(projects,preferences,flowline), [projects,preferences,flowline])
   const today = toStageDate(new Date())
@@ -312,7 +317,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
         <button type="button" className="ghost-button" onClick={() => selectSort(sort === 'updated' ? 'progress' : 'updated', 'desc')}><ArrowDownUp size={14} />{sort === 'progress' ? '进度优先' : sort === 'taskEnd' ? '到期优先' : '最近更新'}</button>
       </div>
 
-      <div className="stage-summary" aria-label="项目数据总览">
+      <div className="stage-summary" role="group" aria-label="项目数据总览" tabIndex={-1} ref={summaryRef}>
         <button type="button" data-active={filter === 'all' || undefined} onClick={() => setFilter('all')}><span>全部项目</span><strong>{hydratedProjects.length}</strong><small>所有项目</small></button>
         <button type="button" data-active={filter === 'active' || undefined} aria-controls="stage-project-details" onClick={() => showFilteredList('active')}><span>待推进</span><strong>{active}</strong><small>任务期内未完结</small></button>
         <button type="button" data-active={filter === 'complete' || undefined} onClick={() => setFilter('complete')}><span>已完成</span><strong>{complete}</strong><small>任务已完结</small></button>
@@ -322,8 +327,12 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
 
       <ProjectGantt projects={visibleProjects} labels={labels} />
 
-      <div id="stage-project-details" hidden={!detailsOpen}>
+      <div id="stage-project-details" ref={detailsRef} hidden={!detailsOpen}>
       <div className="stage-overview">
+        <button type="button" className="stage-return-overview" onClick={() => {
+          summaryRef.current?.focus({ preventScroll: true })
+          scrollToStageSection(summaryRef.current)
+        }}><ArrowUp size={14} aria-hidden="true" />返回总览</button>
         <div><strong>{visibleProjects.length}</strong> 个项目 <span>·</span> {active} 个待推进 <span>·</span> {complete} 个已完成</div>
         {(!hydratedProjects.length||hydratedProjects.some(p=>!p.flowline))?<button type="button" onClick={() => setStageEditorOpen(true)}><Pencil size={12} />编辑阶段</button>:<small>阶段随流程清单自动更新</small>}
       </div>
