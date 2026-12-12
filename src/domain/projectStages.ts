@@ -62,7 +62,15 @@ export function stageDayDiff(start: string, end: string): number {
 export function ganttDateWindow(projects: { designStart: string; designEnd: string; taskStart: string; taskEnd: string }[], today: string) {
   const earliest = [today, ...projects.flatMap(project => [project.designStart, project.taskStart]).filter(Boolean)].sort()[0]
   const latest = [today, ...projects.flatMap(project => [project.designEnd, project.taskEnd]).filter(Boolean)].sort().at(-1) ?? today
-  return { start: earliest, end: latest }
+  const shiftMonths = (value: string, months: number) => {
+    const date = new Date(value + 'T00:00:00')
+    date.setMonth(date.getMonth() + months)
+    return toStageDate(date)
+  }
+  if (latest < shiftMonths(earliest, 36)) return { start: earliest, end: latest }
+  const start = [earliest, shiftMonths(today, -18), shiftMonths(addStageDays(latest, 1), -36)].sort()[1]
+  const end = addStageDays(shiftMonths(start, 36), -1)
+  return { start, end: end < latest ? end : latest }
 }
 
 export function hydrateStageProject(project: StageProject): StageProject & Required<Omit<StageProject, 'id' | 'name' | 'stageIndex' | 'createdAt'>> {
