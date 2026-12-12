@@ -67,9 +67,10 @@ export function ganttDateWindow(projects: { designStart: string; designEnd: stri
     date.setMonth(date.getMonth() + months)
     return toStageDate(date)
   }
-  if (latest < shiftMonths(earliest, 36)) return { start: earliest, end: latest }
-  const start = [earliest, shiftMonths(today, -18), shiftMonths(addStageDays(latest, 1), -36)].sort()[1]
-  const end = addStageDays(shiftMonths(start, 36), -1)
+  const windowMonths = 5 * 12
+  if (latest < shiftMonths(earliest, windowMonths)) return { start: earliest, end: latest }
+  const start = [earliest, shiftMonths(today, -windowMonths / 2), shiftMonths(addStageDays(latest, 1), -windowMonths)].sort()[1]
+  const end = addStageDays(shiftMonths(start, windowMonths), -1)
   return { start, end: end < latest ? end : latest }
 }
 

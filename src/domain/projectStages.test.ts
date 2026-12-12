@@ -15,10 +15,10 @@ test('long-running projects and tasks outside the design range still include tod
   const window = ganttDateWindow([{ designStart: '2018-01-01', designEnd: '2018-12-31', taskStart: '2026-10-26', taskEnd: '2027-01-01' }], '2026-10-26')
   expect(window.start <= '2026-10-26').toBe(true)
   expect(window.end >= '2027-01-01').toBe(true)
-  expect(window).toEqual({ start: '2024-01-02', end: '2027-01-01' })
+  expect(window).toEqual({ start: '2022-01-02', end: '2027-01-01' })
 })
 
-test('centers a three-year window around today for long schedules', () => {
+test('centers a five-year window around today for long schedules', () => {
   const range = ganttDateWindow([{ designStart: '2020-01-01', designEnd: '2030-12-31', taskStart: '', taskEnd: '' }], '2026-12-12')
-  expect(range).toEqual({ start: '2025-06-12', end: '2028-06-11' })
+  expect(range).toEqual({ start: '2024-06-12', end: '2029-06-11' })
 })
