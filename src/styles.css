@@ -359,13 +359,13 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-gantt-dates span[data-weekend="true"] { background: #fafaf8; }
 .stage-gantt-dates span[data-today="true"] { color: #222220; font-weight: 700; }
 .stage-gantt-today { position: absolute; z-index: 4; top: 34px; bottom: 0; width: 1px; background: #777771; pointer-events: none; }
-.stage-gantt-row { position: relative; height: 49px; border-bottom: 1px solid #f1f1ed; }
+.stage-gantt-row { position: relative; display: flex; min-height: 49px; border-bottom: 1px solid #f1f1ed; }
 .stage-gantt-row:last-child { border-bottom: 0; }
-.stage-gantt-project { position: sticky; left: 0; z-index: 5; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border-right: 1px solid #eeeeea; }
+.stage-gantt-project { position: sticky; left: 0; z-index: 5; flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: #fff; border-right: 1px solid #eeeeea; }
 .stage-gantt-project > i { width: 5px; height: 5px; flex: 0 0 auto; border-radius: 50%; background: #2d2d2a; }
 .stage-gantt-project span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .stage-gantt-project strong, .stage-gantt-project small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage-gantt-project strong { font-size: 10px; }
+.stage-gantt-project strong { font-size: 10px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .stage-gantt-project small { color: #8b8b85; font-size: 8px; }
 .stage-gantt-grid { position: absolute; inset-block: 0; background-image: linear-gradient(to right, #f3f3ef 1px, transparent 1px); }
 .stage-design-bar, .stage-task-bar { position: absolute; top: 15px; height: 19px; border-radius: 5px; }
@@ -390,7 +390,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-project-row:hover { background: #fafaf8; }
 .stage-project-name { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .stage-project-name strong, .stage-project-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage-project-name strong { font-size: 11px; }
+.stage-project-name strong { font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
 .stage-project-name span, .stage-project-row time { color: #8b8b85; font-size: 8px; }
 .stage-design-period { display: flex; align-items: center; gap: 4px; color: #777771; font-size: 8px; }
 .stage-design-period i { width: 10px; height: 1px; background: #c7c7c1; }
@@ -565,7 +565,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
   .stage-portfolio-heading .primary-button, .stage-portfolio-tools > label, .stage-select-wrap select, .stage-portfolio-tools .ghost-button { min-height: 42px; }
   .stage-portfolio-tools > label, .stage-select-wrap select { height: 42px; }
   .stage-summary > * { min-height: 96px; }
-  .stage-gantt-row { height: 54px; }
+  .stage-gantt-row { min-height: 54px; }
   .stage-design-bar, .stage-task-bar { top: 17px; height: 21px; }
   .stage-project-table { border: 0; overflow: visible; }
   .stage-project-head { display: none; }

@@ -62,8 +62,8 @@ function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: 
   const hydratedProjects = useMemo(() => projects.map(p=>({...hydrateStageProject(p),...p})), [projects])
   const today = toStageDate(new Date())
   const dayWidth = 24
-  const labelWidth = 168
   const [viewportWidth,setViewportWidth]=useState(0)
+  const labelWidth = Math.max(168, Math.min(268, Math.round(viewportWidth * .25)))
   const hasRows=hydratedProjects.length>0
   useEffect(()=>{
     const viewport=scrollRef.current
@@ -82,7 +82,7 @@ function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: 
     const visibleDays=Math.max(1,Math.ceil((viewportWidth-labelWidth)/dayWidth))
     const end=[lastDate,addStageDays(start,visibleDays-1)].sort()[1]
     return { start, end, days: dateRange(start, end) }
-  }, [hydratedProjects, today, expanded, viewportWidth])
+  }, [hydratedProjects, today, expanded, viewportWidth, labelWidth])
 
   const todayIndex = chart?.days.indexOf(today) ?? -1
   const todayScrollLeft = () => Math.max(0, labelWidth + todayIndex * dayWidth - (scrollRef.current?.clientWidth ?? 0) / 2)
@@ -91,7 +91,7 @@ function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: 
     if (!scrollRef.current || todayIndex < 0) return
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo?.({ left: todayScrollLeft() }))
     return () => cancelAnimationFrame(frame)
-  }, [todayIndex, chart?.start, chart?.end])
+  }, [todayIndex, chart?.start, chart?.end, labelWidth])
 
   if (!chart) return <div className="stage-gantt-empty">添加项目后显示排期甘特图</div>
   const chartWidth = chart.days.length * dayWidth
