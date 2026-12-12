@@ -1,4 +1,4 @@
-import { PROJECT_STAGES, createStageProject, ganttDateWindow, stageDayDiff } from './projectStages'
+import { PROJECT_STAGES, createStageProject, ganttDateWindow } from './projectStages'
 
 test('defines the fixed fifteen stages and percentages', () => {
   expect(PROJECT_STAGES).toHaveLength(15)
@@ -15,5 +15,5 @@ test('long-running projects and tasks outside the design range still include tod
   const window = ganttDateWindow([{ designStart: '2018-01-01', designEnd: '2018-12-31', taskStart: '2026-10-26', taskEnd: '2027-01-01' }], '2026-10-26')
   expect(window.start <= '2026-10-26').toBe(true)
   expect(window.end >= '2027-01-01').toBe(true)
-  expect(stageDayDiff(window.start, window.end)).toBeLessThan(730)
+  expect(window).toEqual({ start: '2018-01-01', end: '2027-01-01' })
 })

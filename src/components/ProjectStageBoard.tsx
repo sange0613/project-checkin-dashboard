@@ -46,9 +46,35 @@ function shortDate(value: string) {
   return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(`${value}T00:00:00`))
 }
 
-function dateRange(start: string, end: string) {
-  const length = Math.max(1, Math.min(730, stageDayDiff(start, end) + 1))
-  return Array.from({ length }, (_, index) => addStageDays(start, index))
+const dayWidth = 24
+
+// Keep scroll updates local to the date header, independent of project count.
+function GanttDates({ chart, labelWidth, viewportWidth, today }: {
+  chart: { start: string; count: number }; labelWidth: number; viewportWidth: number; today: string
+}) {
+  const header = useRef<HTMLDivElement>(null)
+  const [page, setPage] = useState(0)
+  const size = Math.max(1, Math.ceil((viewportWidth || 1024) / dayWidth))
+  useEffect(() => {
+    const viewport = header.current?.closest('.stage-gantt-scroll')
+    if (!viewport) return
+    const update = () => setPage(Math.floor(Math.max(0, viewport.scrollLeft - labelWidth) / (size * dayWidth)))
+    update()
+    viewport.addEventListener('scroll', update, { passive: true })
+    return () => viewport.removeEventListener('scroll', update)
+  }, [labelWidth, size, chart])
+  const first = Math.min(chart.count - 1, Math.max(0, page - 1) * size)
+  const dates = Array.from({ length: Math.min(chart.count - first, size * 4) },
+    (_, i) => addStageDays(chart.start, first + i))
+  return (
+    <div ref={header} className="stage-gantt-dates" style={{ paddingLeft: labelWidth + first * dayWidth }}>
+      {dates.map((date) => {
+        const value = new Date(`${date}T00:00:00`)
+        const isMonth = value.getDate() === 1 || date === chart.start
+        return <span key={date} data-weekend={value.getDay() === 0 || value.getDay() === 6 || undefined} data-today={date === today || undefined} title={date} style={{ width: dayWidth }}>{isMonth ? `${value.getMonth() + 1}月` : value.getDate()}</span>
+      })}
+    </div>
+  )
 }
 
 function validNodeDates(start:string,end:string){
@@ -61,7 +87,7 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
   const scrollRef = useRef<HTMLDivElement>(null)
   const hydratedProjects = useMemo(() => projects.map(p=>({...hydrateStageProject(p),...p})), [projects])
   const today = toStageDate(new Date())
-  const dayWidth = 24
+
   const [viewportWidth,setViewportWidth]=useState(0)
   const labelWidth = Math.max(168, Math.min(268, Math.round(viewportWidth * .25)))
   const hasRows=hydratedProjects.length>0
@@ -81,10 +107,10 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
     const { start, end: lastDate } = ganttDateWindow([...hydratedProjects,...ranges], today)
     const visibleDays=Math.max(1,Math.ceil((viewportWidth-labelWidth)/dayWidth))
     const end=[lastDate,addStageDays(start,visibleDays-1)].sort()[1]
-    return { start, end, days: dateRange(start, end) }
+    return { start, end, count: stageDayDiff(start, end) + 1 }
   }, [hydratedProjects, today, expanded, viewportWidth, labelWidth])
 
-  const todayIndex = chart?.days.indexOf(today) ?? -1
+  const todayIndex = chart ? stageDayDiff(chart.start, today) : -1
   const todayScrollLeft = () => Math.max(0, labelWidth + todayIndex * dayWidth - (scrollRef.current?.clientWidth ?? 0) / 2)
 
   useEffect(() => {
@@ -94,7 +120,7 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
   }, [todayIndex, chart?.start, chart?.end, labelWidth])
 
   if (!chart) return <div className="stage-gantt-empty">{loading ? '正在加载流程排期…' : '添加项目后显示排期甘特图'}</div>
-  const chartWidth = chart.days.length * dayWidth
+  const chartWidth = chart.count * dayWidth
   const acrossYears = chart.start.slice(0, 4) !== chart.end.slice(0, 4)
   const locateToday = () => {
     if (!scrollRef.current || todayIndex < 0) return
@@ -109,13 +135,7 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
       </div>
       <div className="stage-gantt-scroll" ref={scrollRef}>
         <div className="stage-gantt" style={{ width: labelWidth + chartWidth }}>
-          <div className="stage-gantt-dates" style={{ paddingLeft: labelWidth }}>
-            {chart.days.map((date) => {
-              const value = new Date(`${date}T00:00:00`)
-              const isMonth = value.getDate() === 1 || date === chart.start
-              return <span key={date} data-weekend={value.getDay() === 0 || value.getDay() === 6 || undefined} data-today={date === today || undefined} title={date} style={{ width: dayWidth }}>{isMonth ? `${value.getMonth() + 1}月` : value.getDate()}</span>
-            })}
-          </div>
+          <GanttDates chart={chart} labelWidth={labelWidth} viewportWidth={viewportWidth} today={today} />
           {todayIndex >= 0 ? <i className="stage-gantt-today" style={{ left: labelWidth + todayIndex * dayWidth + dayWidth / 2 }} /> : null}
           {hydratedProjects.map((project) => {
             const designStart = project.designStart < chart.start ? chart.start : project.designStart
@@ -129,7 +149,7 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
             return (
               <div key={project.id}><div className="stage-gantt-row">
                 <div className="stage-gantt-project" style={{ width: labelWidth }}><i /><span>{project.flowline?.stages.length?<button type="button" className="node-expand" title={project.name} aria-label={`${expanded.includes(project.id)?'▾':'▸'} ${project.name}`} aria-expanded={expanded.includes(project.id)} onClick={()=>setExpanded(ids=>ids.includes(project.id)?ids.filter(id=>id!==project.id):[...ids,project.id])}><strong>{project.name}</strong></button>:<strong>{project.name}</strong>}<small>{displayLabel(project,labels)}{project.flowline&&!project.flowline.scheduled?' · 待排期':''}</small></span></div>
-                {project.flowline?.available&&[project.flowline.actualStartedAt,project.flowline.actualCompletedAt].map((date,index)=>{if(!date||!Number.isFinite(Date.parse(date)))return null;const day=toStageDate(new Date(date)),position=chart.days.indexOf(day);return position>=0?<i key={index} className="stage-actual-mark" data-finished={index===1||undefined} title={`${index?'实际完成':'首次记录进展'} ${day}`} style={{left:labelWidth+position*dayWidth+dayWidth/2}}/>:null})}
+                {project.flowline?.available&&[project.flowline.actualStartedAt,project.flowline.actualCompletedAt].map((date,index)=>{if(!date||!Number.isFinite(Date.parse(date)))return null;const day=toStageDate(new Date(date)),position=stageDayDiff(chart.start,day);return position>=0&&position<chart.count?<i key={index} className="stage-actual-mark" data-finished={index===1||undefined} title={`${index?'实际完成':'首次记录进展'} ${day}`} style={{left:labelWidth+position*dayWidth+dayWidth/2}}/>:null})}
                 <div className="stage-gantt-grid" style={{ left: labelWidth, width: chartWidth, backgroundSize: `${dayWidth}px 100%` }} />
                 {project.designStart && project.designEnd && designWidth > 0 && <div className="stage-design-bar" title={`设计周期 ${project.designStart} 至 ${project.designEnd}`} style={{ left: designLeft, width: designWidth }}>{project.flowline?.available&&<i className="stage-design-fill" style={{width: `${project.flowline.percent}%`}} />}{!taskWidth&&<span className="design-stage-name">{displayLabel(project,labels)} · 待排期</span>}</div>}
                 {taskWidth > 0 && <div className="stage-task-bar" data-completed={project.taskCompleted || undefined} title={`当前任务 ${project.taskStart} 至 ${project.taskEnd}${project.taskCompleted ? '（已完结）' : ''}`} style={{ left: taskLeft, width: taskWidth }}>{project.flowline?.available&&<i className="stage-task-fill" style={{width:`${project.flowline.nodePercent}%`}}/>}<span title={displayLabel(project,labels)}>{displayLabel(project,labels)}</span></div>}
