@@ -36,9 +36,15 @@ body, .app-shell, button, input, .checkin-cell, .aggregate-cell { transition: co
 .desktop-shortcuts { display: contents; }
 .shortcut-more-wrap { position: relative; display: inline-flex; }
 .shortcut-popover { position: absolute; top: calc(100% + 9px); right: 0; z-index: 30; width: 218px; padding: 7px; border: 1px solid #dfdfd9; border-radius: 12px; background: var(--theme-surface); box-shadow: 0 16px 42px rgba(25,25,22,.16); }
-.shortcut-popover a { min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 12px; white-space: nowrap; }
-.shortcut-popover a:hover { background: #f2f2ef; }
-.shortcut-popover a span { width: 18px; text-align: center; font-weight: 700; }
+.shortcut-popover :is(a, button) { min-height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 12px; white-space: nowrap; }
+.shortcut-popover :is(a, button):hover { background: #f2f2ef; }
+.shortcut-popover button { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.shortcut-popover button[aria-pressed="true"] { font-weight: 700; }
+.top-actions[data-compact] .shortcut-popover { max-height: min(55vh, 420px); overflow-y: auto; }
+@media (max-width: 1194px) {
+  .top-actions[data-compact] .shortcut-popover { left: 0; right: auto; }
+}
+.shortcut-popover :is(a, button) span { width: 18px; text-align: center; font-weight: 700; }
 .integrated-workspace { min-height: calc(100vh - 105px); background: var(--theme-surface); }
 .integrated-template-sync { margin: 0; padding: 7px 16px; font-size: 12px; color: var(--theme-muted, #6e6e73); border-bottom: 1px solid var(--theme-border, #e5e5e5); }
 .integrated-sync-settings .suite-sync-section { margin: 0; padding: 10px 28px; border-top: 0; border-bottom: 1px solid #8882; }
@@ -367,7 +373,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-legend { display: flex; gap: 5px; margin: 12px 0; overflow-x: auto; scrollbar-width: none; }
 .stage-legend span { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border: 1px solid #eeeeea; border-radius: 7px; color: #72726c; font-size: 8px; white-space: nowrap; }
 .stage-legend i, .stage-current-stage i { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: #ededE8; color: #555550; font: 600 7px var(--font-ui); font-style: normal; }
-.stage-project-table { border: 1px solid #eeeeea; border-radius: 12px; overflow: hidden; }
+.stage-project-table { scroll-margin-top: 16px; border: 1px solid #eeeeea; border-radius: 12px; overflow: hidden; }
 .stage-project-head, .stage-project-row { display: grid; grid-template-columns: minmax(125px, 1.25fr) 118px minmax(110px, 1fr) 110px minmax(160px, 1.45fr) 46px 30px; align-items: center; gap: 12px; padding: 0 14px; }
 .stage-project-head { min-width: 900px; min-height: 34px; background: #fafaf8; color: #8b8b85; font-size: 8px; }
 .stage-project-head button { display: flex; align-items: center; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
@@ -533,7 +539,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
   .shortcut-more-wrap { display: inline-flex; }
   .top-actions .icon-button { width: 40px; min-height: 40px; flex-basis: 40px; }
   .top-actions .new-project-button { min-height: 40px; padding-inline: 13px; }
-  .shortcut-popover a { min-height: 44px; font-size: 13px; }
+  .shortcut-popover :is(a, button) { min-height: 44px; font-size: 13px; }
   .integrated-toolbar { min-height: 56px; padding: 8px 18px; }
   .integrated-tabs button { min-height: 40px; padding-inline: 13px; font-size: 13px; }
   .integrated-toolbar-actions .icon-button { width: 40px; min-height: 40px; }
@@ -738,7 +744,7 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 [data-theme="dark"] .project-actions { box-shadow: -10px 0 16px #222220; }
 [data-theme="dark"] .project-spacer { background: #222220; color: #ecece7; }
 [data-theme="dark"] .shortcut-popover { border-color: #3b3b37; background: #292927; }
-[data-theme="dark"] .shortcut-popover a:hover { background: #353532; }
+[data-theme="dark"] .shortcut-popover :is(a, button):hover { background: #353532; }
 [data-theme="dark"] .stage-summary button:hover,
 [data-theme="dark"] .stage-summary button[data-active="true"],
 [data-theme="dark"] .stage-project-head,

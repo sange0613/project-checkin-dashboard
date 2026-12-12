@@ -133,8 +133,13 @@ test('hides completed projects by default and locates projects due within seven 
     />,
   )
 
-  await user.click(screen.getByRole('button', { name: '展开项目明细' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: '筛选阶段项目' }), 'all')
+  await user.type(screen.getByRole('textbox', { name: '搜索阶段项目' }), '搜索不到')
+  await user.click(screen.getByRole('button', { name: /待推进.*任务期内未完结/ }))
+  expect(screen.getByRole('combobox', { name: '筛选阶段项目' })).toHaveValue('active')
+  expect(screen.getByRole('textbox', { name: '搜索阶段项目' })).toHaveValue('')
   const projectList = screen.getByRole('generic', { name: '阶段项目列表' })
+  expect(projectList).toHaveFocus()
   expect(within(projectList).getByText('即将到期')).toBeVisible()
   expect(within(projectList).getByText('稍后到期')).toBeVisible()
   expect(within(projectList).getByText('阶段完结但任务未完结')).toBeVisible()
@@ -143,6 +148,7 @@ test('hides completed projects by default and locates projects due within seven 
 
   await user.click(screen.getByRole('button', { name: '收起项目明细' }))
   await user.click(screen.getByRole('button', { name: /7天内到期.*1.*点击定位/ }))
+  expect(projectList).toHaveFocus()
   expect(within(projectList).getByText('即将到期')).toBeVisible()
   expect(within(projectList).queryByText('稍后到期')).not.toBeInTheDocument()
   expect(within(projectList).queryByText('阶段完结但任务未完结')).not.toBeInTheDocument()

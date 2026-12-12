@@ -15,8 +15,8 @@ test('removes the project shortcut even from old synced settings while keeping o
   render(<App />)
   expect(screen.queryByRole('link', { name: 'GoGoScrum' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
-  expect(screen.queryByRole('menuitem', { name: /GoGoScrum/ })).not.toBeInTheDocument()
-  expect(screen.getByRole('menuitem', { name: /公众号编辑器/ })).toBeVisible()
+  expect(screen.queryByRole('link', { name: /GoGoScrum/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /公众号编辑器/ })).toBeVisible()
 })
 test('orders integrated tools and external links together and persists after reload', async () => {
   const user = userEvent.setup()

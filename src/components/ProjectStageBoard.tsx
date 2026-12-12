@@ -245,6 +245,14 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
   const [detailsOpen, setDetailsOpen] = useState(false)
   useEffect(() => { if (filterRequest) { setFilter(filterRequest.filter); setQuery(''); setSort('taskEnd'); setSortDirection('asc') } }, [filterRequest])
   const projectListRef = useRef<HTMLDivElement>(null)
+  const [listVisit, setListVisit] = useState(0)
+  useEffect(() => {
+    if (!listVisit) return
+    const list = projectListRef.current
+    list?.focus({ preventScroll: true })
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    list?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+  }, [listVisit])
   const hydratedProjects = useMemo(() => scheduleProjects(projects,preferences,flowline), [projects,preferences,flowline])
   const today = toStageDate(new Date())
   const weekEnd = addStageDays(today, 7)
@@ -276,13 +284,15 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
     if (sort === next) setSortDirection((current) => current === 'asc' ? 'desc' : 'asc')
     else { setSort(next); setSortDirection(defaultDirection) }
   }
-  const showDueSoon = () => {
+  const showFilteredList = (next: 'active' | 'dueSoon') => {
     setDetailsOpen(true)
     setQuery('')
-    setFilter('dueSoon')
-    setSort('taskEnd')
-    setSortDirection('asc')
-    requestAnimationFrame(() => projectListRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
+    setFilter(next)
+    if (next === 'dueSoon') {
+      setSort('taskEnd')
+      setSortDirection('asc')
+    }
+    setListVisit(visit => visit + 1)
   }
 
   return (
@@ -304,9 +314,9 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
 
       <div className="stage-summary" aria-label="项目数据总览">
         <button type="button" data-active={filter === 'all' || undefined} onClick={() => setFilter('all')}><span>全部项目</span><strong>{hydratedProjects.length}</strong><small>所有项目</small></button>
-        <button type="button" data-active={filter === 'active' || undefined} onClick={() => setFilter('active')}><span>待推进</span><strong>{active}</strong><small>任务期内未完结</small></button>
+        <button type="button" data-active={filter === 'active' || undefined} aria-controls="stage-project-details" onClick={() => showFilteredList('active')}><span>待推进</span><strong>{active}</strong><small>任务期内未完结</small></button>
         <button type="button" data-active={filter === 'complete' || undefined} onClick={() => setFilter('complete')}><span>已完成</span><strong>{complete}</strong><small>任务已完结</small></button>
-        <button type="button" data-active={filter === 'dueSoon' || undefined} onClick={showDueSoon}><span>7天内到期</span><strong>{dueSoon}</strong><small>点击定位</small></button>
+        <button type="button" data-active={filter === 'dueSoon' || undefined} aria-controls="stage-project-details" onClick={() => showFilteredList('dueSoon')}><span>7天内到期</span><strong>{dueSoon}</strong><small>点击定位</small></button>
         <div><span>平均进度</span><strong>{average}<i>%</i></strong><small>全部项目</small></div>
       </div>
 
@@ -318,7 +328,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
         {(!hydratedProjects.length||hydratedProjects.some(p=>!p.flowline))?<button type="button" onClick={() => setStageEditorOpen(true)}><Pencil size={12} />编辑阶段</button>:<small>阶段随流程清单自动更新</small>}
       </div>
 
-      <div className="stage-project-table" aria-label="阶段项目列表" ref={projectListRef}>
+      <div className="stage-project-table" aria-label="阶段项目列表" tabIndex={-1} ref={projectListRef}>
         <div className="stage-project-head"><span>项目</span><button type="button" onClick={() => selectSort('designStart')}>设计周期<ArrowDownUp size={11} /></button><button type="button" onClick={() => selectSort('progress')}>当前阶段<ArrowDownUp size={11} /></button><span>当前任务</span><span>阶段进度</span><span>进度</span><span /></div>
         {visibleProjects.map((project) => {
           const percent = displayPercent(project)

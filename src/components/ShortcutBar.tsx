@@ -1,5 +1,6 @@
-import { BookOpen, Github, MoreHorizontal } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { BookOpen, Github } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
+import { MoreActions } from './MoreActions'
 
 type IntegratedToolId = 'daily' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
 
@@ -23,6 +24,8 @@ type Props = {
   onOpenIntegratedTool: (toolId: IntegratedToolId) => void
   links?: Shortcut[]
   order?: string[]
+  compact?: boolean
+  actions?: { label: string; icon: ReactNode; onClick: () => void }[]
 }
 
 export function shortcutEntries(links: Shortcut[]) {
@@ -57,8 +60,7 @@ export function sortShortcuts<T extends { id: string }>(entries: T[], order: str
   return [...entries].sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length))
 }
 
-export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [] }: Props) {
-  const [moreOpen, setMoreOpen] = useState(false)
+export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [], compact = false, actions = [] }: Props) {
   const primary = [
     ...(['daily', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '物', '时', '待'][i]}</button> })),
     { id: 'text', node: <button type="button" className="icon-button shortcut-character" aria-label="字间排版" title="字间排版 · 模板随同步码同步" onClick={() => onOpenIntegratedTool('text')}>字</button> },
@@ -70,28 +72,23 @@ export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defa
 
   return (
     <>
-      {sortShortcuts(primary, order).map(entry => <Fragment key={entry.id}>{entry.node}</Fragment>)}
-
-      <span className="shortcut-more-wrap">
-        <button
-          type="button"
-          className="icon-button shortcut-more-button"
-          aria-label={moreOpen ? '收起更多工具' : '更多工具'}
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((value) => !value)}
-        >
-          <MoreHorizontal size={18} />
-        </button>
-        {moreOpen ? (
-          <div className="shortcut-popover" role="menu" aria-label="更多工具">
-            {sortShortcuts([...secondaryLinks.filter(link => !link.hidden).map(link => ({ ...link, id: link.href })), { id: 'github', href: 'https://github.com/sange0613', short: '', label: 'GitHub 主页', icon: 'github' }], order).map((link) => (
-              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" role="menuitem" onClick={() => setMoreOpen(false)}>
-                {link.icon === 'github' ? <Github size={15} /> : <span>{link.short}</span>}{'menuName' in link ? link.menuName : link.label}
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </span>
+      {sortShortcuts(compact ? primary.filter(entry => entry.id === 'daily') : primary, order).map(entry => <Fragment key={entry.id}>{entry.node}</Fragment>)}
+      <MoreActions label="更多工具">
+        {close => <>
+          {actions.map(action => <button type="button" key={action.label} onClick={() => { close(); action.onClick() }}>{action.icon}{action.label}</button>)}
+          {compact && sortShortcuts(shortcutEntries([]).filter(entry => !['daily', 'github'].includes(entry.id)), order).map(entry => {
+            const [short, label] = entry.label.split(' · ')
+            return entry.id === 'vocabulary'
+              ? <a key={entry.id} href="https://sange1022.github.io/english-vocabulary-study/" target="_blank" rel="noopener noreferrer" onClick={close}><span aria-hidden="true">{short}</span>{label}</a>
+              : <button type="button" key={entry.id} onClick={() => { close(); onOpenIntegratedTool(entry.id as IntegratedToolId) }}><span aria-hidden="true">{short}</span>{label}</button>
+          })}
+          {sortShortcuts([...secondaryLinks.filter(link => !link.hidden).map(link => ({ ...link, id: link.href })), { id: 'github', href: 'https://github.com/sange0613', short: '', label: 'GitHub 主页', icon: 'github' }], order).map(link => (
+            <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" onClick={close}>
+              {link.icon === 'github' ? <Github size={15} /> : <span>{link.short}</span>}{'menuName' in link ? link.menuName : link.label}
+            </a>
+          ))}
+        </>}
+      </MoreActions>
     </>
   )
 }

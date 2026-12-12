@@ -219,3 +219,12 @@
   overflow-wrap: anywhere;
   line-height: 16px;
 }
+
+.phone-checkin .habit-heading-actions .shortcut-popover {
+  background: var(--habit-card);
+  color: var(--habit-text);
+}
+.phone-checkin .habit-heading-actions .shortcut-popover button:hover,
+.phone-checkin .habit-heading-actions .shortcut-popover button[aria-pressed="true"] {
+  background: var(--habit-soft);
+}

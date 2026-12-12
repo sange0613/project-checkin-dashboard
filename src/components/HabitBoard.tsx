@@ -4,6 +4,7 @@ import { getMonthDays, getWeekPeriods, toDateKey, type DateItem } from '../domai
 import type { Project } from '../domain/types'
 import { HabitStats } from './HabitStats'
 import { CheckinCategoryBadge, type CheckinCategory } from './CheckinCategories'
+import { MoreActions } from './MoreActions'
 import './habitBoard.css'
 
 const THEME_KEY = 'project-habit-board-theme'
@@ -107,12 +108,17 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <h2>{statsOpen ? '打卡统计' : todayOnly ? '今日打卡' : phoneMode ? '打卡记录' : '习惯看板'}</h2>
       <div className="habit-heading-actions">
         {!todayOnly && <button type="button" className="habit-overview" onClick={() => setStatsOpen(open => !open)}>{statsOpen ? '返回看板' : '总览'}</button>}
-        <div className="habit-themes" role="group" aria-label="看板主题">
+        {phoneMode ? <MoreActions label="更多操作" className="habit-overview habit-settings-button">
+          {close => <>
+            {onOpenDashboard && <button type="button" onClick={() => { close(); onOpenDashboard() }}>完整版</button>}
+            {onOpenSettings && <button type="button" aria-haspopup="dialog" onClick={() => { close(); onOpenSettings() }}><Settings size={16} aria-hidden="true" />设置与同步</button>}
+            <button type="button" aria-pressed={theme === 'lavender'} onClick={() => { close(); changeTheme('lavender') }}>浅紫</button>
+            <button type="button" aria-pressed={theme === 'mono'} onClick={() => { close(); changeTheme('mono') }}>黑白</button>
+          </>}
+        </MoreActions> : <div className="habit-themes" role="group" aria-label="看板主题">
           <button type="button" aria-pressed={theme === 'lavender'} onClick={() => changeTheme('lavender')}>浅紫</button>
           <button type="button" aria-pressed={theme === 'mono'} onClick={() => changeTheme('mono')}>黑白</button>
-        </div>
-        {onOpenDashboard && <button type="button" className="habit-overview" onClick={onOpenDashboard}>完整版</button>}
-        {onOpenSettings && <button type="button" className="habit-overview habit-settings-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={onOpenSettings}><Settings size={17} aria-hidden="true" /></button>}
+        </div>}
       </div>
     </header>
     {phoneMode && <nav className="habit-phone-nav" aria-label="手机打卡页面">

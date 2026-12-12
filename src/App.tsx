@@ -577,6 +577,13 @@ export default function App() {
     </main>
   )
 
+  const themeLabel = actualTheme === 'dark' ? '切换白天模式' : '切换夜晚模式'
+  const themeIcon = actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />
+  const mobileActions = [
+    { label: themeLabel, icon: themeIcon, onClick: toggleTheme },
+    ...(!activeToolId ? [{ label: '设置与同步', icon: <Settings size={17} />, onClick: openSettings }] : []),
+  ]
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -586,13 +593,11 @@ export default function App() {
             <button key={mode} className={state.view === mode ? 'active' : ''} aria-pressed={state.view === mode} onClick={() => setView(mode)}>{label}</button>
           ))}
         </nav>
-        <div className="top-actions">
-          <ShortcutBar onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
-          <button className="icon-button" aria-label={actualTheme === 'dark' ? '切换白天模式' : '切换夜晚模式'} onClick={toggleTheme}>
-            {actualTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
+        <div className="top-actions" data-compact={phoneScreen || undefined}>
+          <ShortcutBar compact={phoneScreen} actions={phoneScreen ? mobileActions : undefined} onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
+          {!phoneScreen && <button className="icon-button" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>}
           <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
-          {!activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
+          {!phoneScreen && !activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
         </div>
       </header>
       {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">

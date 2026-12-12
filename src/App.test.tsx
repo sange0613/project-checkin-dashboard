@@ -29,12 +29,14 @@ test('opens the phone check-in board first and shares check-ins with the full da
     render(<App />)
     expect(screen.queryByRole('navigation', { name: '页面分区' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '今日打卡' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: '更多操作' }))
     await openSettings()
     expect(screen.getByRole('dialog', { name: '设置与同步' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: '关闭设置' }))
     expect(screen.queryByRole('group', { name: '本周日期' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /晨读 .* 打卡$/ }))
     await userEvent.click(screen.getByRole('button', { name: '记录' }))
+    await userEvent.click(screen.getByRole('button', { name: '更多操作' }))
     await openSettings()
     await userEvent.click(screen.getByText('管理分类'))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: '晨读分类' }), 'work')
@@ -45,7 +47,14 @@ test('opens the phone check-in board first and shares check-ins with the full da
     await userEvent.click(screen.getByRole('button', { name: '关闭设置' }))
     await userEvent.click(screen.getByRole('button', { name: '总览' }))
     expect(screen.getByRole('heading', { name: '打卡统计' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: '更多操作' }))
     await userEvent.click(screen.getByRole('button', { name: '完整版' }))
+    expect(screen.getByRole('button', { name: '搜索项目' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: '设置与同步' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
+    expect(screen.getByRole('button', { name: '时间记录' })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: '时间记录' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^散步$/ })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: '分类筛选：全部' }))
     expect(screen.queryByRole('button', { name: /^晨读$/ })).not.toBeInTheDocument()
@@ -323,7 +332,7 @@ test.each([
   let link = screen.queryByRole('link', { name })
   if (!link) {
     await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
-    link = screen.getAllByRole('menuitem').find(item => item.getAttribute('href') === href) as HTMLAnchorElement
+    link = screen.getAllByRole('link').find(item => item.getAttribute('href') === href) as HTMLAnchorElement
   }
   expect(link).toHaveAttribute('href', href)
   expect(link).toHaveAttribute('target', '_blank')
