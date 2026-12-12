@@ -161,8 +161,9 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .search-bar:focus-within { border-color: #888; }
 .search-bar input { flex: 1; min-width: 0; min-height: 56px; padding: 0; border: 0; outline: 0; font-size: 18px; color: inherit; background: transparent; }
 .dashboard-workspace > .goal-progress { margin-top: 16px; padding-inline: 0; }
-.search-bar button { border: 0; border-radius: 7px; background: #f2f2ef; padding: 7px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
-.search-bar button.active { background: #282826; color: #fff; }
+.search-bar input::-webkit-search-cancel-button { appearance: none; }
+.search-bar .search-clear { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.search-bar .search-clear:hover { background: #8882; }
 .period-toolbar { min-height: 75px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
 .eyebrow { margin: 0 0 7px; font-family: var(--font-ui); letter-spacing: .12em; font-size: 10px; color: #aaa9a2; }
 .period-toolbar h1 { margin: 0; font-size: clamp(25px, 3vw, 35px); font-weight: 600; letter-spacing: .02em; }

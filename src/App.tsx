@@ -171,6 +171,7 @@ export default function App() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const searchBoxRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
   const [syncPanelVersion, setSyncPanelVersion] = useState(0)
@@ -635,7 +636,8 @@ export default function App() {
         {searchOpen && (
           <div ref={searchBoxRef} className="search-bar" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
             <Search size={16} />
-            <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+            <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+            {query && <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => { setQuery(''); searchInputRef.current?.focus() }}><X size={16} aria-hidden="true" /></button>}
           </div>
         )}
 
