@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
@@ -41,6 +41,18 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
 }) {
   const [quickMessage, setQuickMessage] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const scrollBeforeToggle = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const previous = scrollBeforeToggle.current
+    scrollBeforeToggle.current = null
+    const page = document.scrollingElement
+    if (page && previous !== null && page.scrollTop !== previous) page.scrollTop = previous
+  }, [expanded])
+
+  function toggleExpanded() {
+    scrollBeforeToggle.current = document.scrollingElement?.scrollTop ?? null
+    setExpanded(open => !open)
+  }
   const [message, setMessage] = useState('')
   const settings = readConfig(config)
   const coverUrl = 'https://sange0613.github.io/xuwu-cover-designer/'
@@ -144,7 +156,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   const expandCard = favorites.find(card => card.id === 'daily') ?? favorites[0]
   const expandButton = <button type="button" className="icon-button launch-expand" aria-expanded={expanded}
     aria-label={expanded ? '收起小方块' : '展开小方块'}
-    aria-controls={expanded ? 'launch-small-cards' : undefined} onClick={() => setExpanded(open => !open)}>
+    aria-controls={expanded ? 'launch-small-cards' : undefined} onClick={toggleExpanded}>
     <ChevronDown size={16} aria-hidden="true" />
   </button>
 
