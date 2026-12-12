@@ -179,6 +179,7 @@ test('clears the search filter on empty input or outside click', async () => {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: '搜索项目' }))
   const input = screen.getByRole('searchbox', { name: '搜索项目' })
+  expect(input.closest('.project-search-anchor')).toContainElement(screen.getByRole('button', { name: '关闭搜索' }))
   await user.type(input, '晨读')
   expect(screen.getAllByTestId('project-row')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: '清空搜索' }))

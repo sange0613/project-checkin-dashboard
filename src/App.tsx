@@ -182,7 +182,8 @@ export default function App() {
   useEffect(() => {
     if (!searchOpen) return
     const dismiss = (event: MouseEvent) => {
-      if (!(event.target instanceof Node) || searchBoxRef.current?.contains(event.target) || searchButtonRef.current?.contains(event.target)) return
+      const path = event.composedPath()
+      if (path.some(node => node === searchBoxRef.current || node === searchButtonRef.current)) return
       setSearchOpen(false)
       setQuery('')
     }
@@ -609,7 +610,16 @@ export default function App() {
         <div className="top-actions" data-compact={phoneScreen || undefined}>
           <ShortcutBar compact={phoneScreen} actions={phoneScreen ? mobileActions : undefined} onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
           {!phoneScreen && <button className="icon-button" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>}
-          <button ref={searchButtonRef} className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { if (searchOpen && webCheckinView === 'table') { setSearchOpen(false); setQuery('') } else { setSearchOpen(true); setWebCheckinView('table') } }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
+          <div className="project-search-anchor">
+            <button ref={searchButtonRef} className="icon-button" aria-expanded={searchOpen} aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { if (searchOpen && webCheckinView === 'table') { setSearchOpen(false); setQuery('') } else { setSearchOpen(true); setWebCheckinView('table') } }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
+            {searchOpen && (
+              <div ref={searchBoxRef} className="search-bar">
+                <Search size={16} aria-hidden="true" />
+                <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+                {query && <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => { setQuery(''); searchInputRef.current?.focus() }}><X size={16} aria-hidden="true" /></button>}
+              </div>
+            )}
+          </div>
           {!phoneScreen && !activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
         </div>
       </header>
@@ -633,13 +643,6 @@ export default function App() {
         <>
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
-        {searchOpen && (
-          <div ref={searchBoxRef} className="search-bar" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
-            <Search size={16} />
-            <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
-            {query && <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => { setQuery(''); searchInputRef.current?.focus() }}><X size={16} aria-hidden="true" /></button>}
-          </div>
-        )}
 
         <div className="period-toolbar">
           <p className="eyebrow checkin-period-label" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
