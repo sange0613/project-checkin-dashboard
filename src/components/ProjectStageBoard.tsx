@@ -78,6 +78,13 @@ function GanttDates({ chart, labelWidth, viewportWidth, today }: {
   )
 }
 
+function ganttPeriod(start: string, end: string) {
+  const from = start.replaceAll('-', '/')
+  if (start === end) return from
+  const to = start.slice(0, 4) === end.slice(0, 4) ? end.slice(5) : end
+  return from + ' – ' + to.replaceAll('-', '/')
+}
+
 function validNodeDates(start:string,end:string){
   return /^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end
 }
@@ -149,7 +156,13 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
             const taskWidth = taskStart&&taskEnd?Math.max(0, (stageDayDiff(taskStart, taskEnd) + 1) * dayWidth):0
             return (
               <div key={project.id}><div className="stage-gantt-row">
-                <div className="stage-gantt-project" style={{ width: labelWidth }}><i /><span>{project.flowline?.stages.length?<button type="button" className="node-expand" title={project.name} aria-label={`${expanded.includes(project.id)?'▾':'▸'} ${project.name}`} aria-expanded={expanded.includes(project.id)} onClick={()=>setExpanded(ids=>ids.includes(project.id)?ids.filter(id=>id!==project.id):[...ids,project.id])}><strong>{project.name}</strong></button>:<strong>{project.name}</strong>}<small>{displayLabel(project,labels)}{project.flowline&&!project.flowline.scheduled?' · 待排期':''}</small></span></div>
+                <div className="stage-gantt-project" style={{ width: labelWidth }}><i /><span>{project.flowline?.stages.length?<button type="button" className="node-expand" title={project.name} aria-label={`${expanded.includes(project.id)?'▾':'▸'} ${project.name}`} aria-expanded={expanded.includes(project.id)} onClick={()=>setExpanded(ids=>ids.includes(project.id)?ids.filter(id=>id!==project.id):[...ids,project.id])}><strong>{project.name}</strong></button>:<strong>{project.name}</strong>}<small>{displayLabel(project,labels)}{project.flowline&&!project.flowline.scheduled?' · 待排期':''}</small>
+                  {validNodeDates(project.taskStart, project.taskEnd) && (
+                    <small className="gantt-period" title="当前任务起止日期">
+                      {ganttPeriod(project.taskStart, project.taskEnd)}
+                    </small>
+                  )}
+                </span></div>
                 {project.flowline?.available&&[project.flowline.actualStartedAt,project.flowline.actualCompletedAt].map((date,index)=>{if(!date||!Number.isFinite(Date.parse(date)))return null;const day=toStageDate(new Date(date)),position=stageDayDiff(chart.start,day);return position>=0&&position<chart.count?<i key={index} className="stage-actual-mark" data-finished={index===1||undefined} title={`${index?'实际完成':'首次记录进展'} ${day}`} style={{left:labelWidth+position*dayWidth+dayWidth/2}}/>:null})}
                 <div className="stage-gantt-grid" style={{ left: labelWidth, width: chartWidth, backgroundSize: `${dayWidth}px 100%` }} />
                 {project.designStart && project.designEnd && designWidth > 0 && <div className="stage-design-bar" title={`设计周期 ${project.designStart} 至 ${project.designEnd}`} style={{ left: designLeft, width: designWidth }}>{project.flowline?.available&&<i className="stage-design-fill" style={{width: `${project.flowline.percent}%`}} />}{!taskWidth&&<span className="design-stage-name">{displayLabel(project,labels)} · 待排期</span>}</div>}
