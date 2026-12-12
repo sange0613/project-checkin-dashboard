@@ -374,7 +374,11 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-gantt-project strong, .stage-gantt-project small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage-gantt-project strong { font-size: 10px; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .stage-gantt-project small { color: #8b8b85; font-size: 8px; }
-.stage-gantt-project small.gantt-period { font: 500 10px/1.5 var(--font-ui); font-variant-numeric: tabular-nums; color: inherit; opacity: .75; white-space: normal; }
+.stage-gantt-row:has(.gantt-period-track) { min-height: 59px; }
+.stage-gantt-row .stage-actual-mark { top: 6px; }
+.gantt-period-track { position: absolute; top: 39px; z-index: 4; pointer-events: none; }
+.gantt-period { position: sticky; display: inline-block; vertical-align: top; padding: 0 3px; background: #fff; font: 500 11px/16px var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-theme="dark"] .gantt-period { background: #222220; }
 .stage-gantt-grid { position: absolute; inset-block: 0; background-image: linear-gradient(to right, #f3f3ef 1px, transparent 1px); }
 .stage-design-bar, .stage-task-bar { position: absolute; top: 15px; height: 19px; border-radius: 5px; }
 .stage-design-bar { background: #e8e8e3; }
