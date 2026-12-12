@@ -32,9 +32,20 @@ type Props = {
   onStageChange: (id: string, stageIndex: number) => void
 }
 
-type Filter = 'all' | 'active' | 'dueSoon' | 'complete'
-type Sort = 'updated' | 'progress' | 'designStart' | 'taskEnd'
+type Filter = 'unfinished' | 'all' | 'active' | 'dueSoon' | 'complete'
+type Sort = 'smart' | 'updated' | 'progress' | 'designStart' | 'taskEnd'
 type SortDirection = 'asc' | 'desc'
+
+function deadline(project: StageDisplay, today: string) {
+  if (project.taskCompleted) return { rank: 5, text: '已完成' }
+  if (!project.taskEnd || !project.taskStart) return { rank: 4, text: '' }
+  const days = stageDayDiff(today, project.taskEnd)
+  if (days < 0) return { rank: 0, text: `逾期 ${-days} 天` }
+  return {
+    rank: days <= 7 ? 1 : project.taskStart <= today ? 2 : 3,
+    text: days === 0 ? '今天到期' : `剩 ${days} 天`,
+  }
+}
 
 function isPendingProject(project: StageDisplay, today: string) {
   if(project.flowline)return !project.taskCompleted
@@ -150,6 +161,7 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
             const designEnd = project.designEnd > chart.end ? chart.end : project.designEnd
             const taskStart = project.taskStart < chart.start ? chart.start : project.taskStart
             const taskEnd = project.taskEnd > chart.end ? chart.end : project.taskEnd
+            const due = deadline(project, today)
             const designLeft = labelWidth + stageDayDiff(chart.start, designStart) * dayWidth
             const designWidth = Math.max(0, (stageDayDiff(designStart, designEnd) + 1) * dayWidth)
             const taskLeft = labelWidth + stageDayDiff(chart.start, taskStart) * dayWidth
@@ -160,11 +172,11 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
                 </span></div>
                 {taskWidth > 0 && (
                   <div className="gantt-period-track" style={{
-                    left: Math.max(labelWidth, Math.min(taskLeft, labelWidth + chartWidth - 152)),
-                    right: Math.max(0, labelWidth + chartWidth - taskLeft - Math.max(taskWidth, 152)),
+                    left: Math.max(labelWidth, Math.min(taskLeft, labelWidth + chartWidth - 218)),
+                    right: Math.max(0, labelWidth + chartWidth - taskLeft - Math.max(taskWidth, 218)),
                   }}>
                     <span className="gantt-period" style={{ left: labelWidth + 2 }}>
-                      {ganttPeriod(project.taskStart, project.taskEnd)}
+                      {ganttPeriod(project.taskStart, project.taskEnd)} <b data-rank={due.rank}>{due.text}</b>
                     </span>
                   </div>
                 )}
@@ -281,8 +293,8 @@ function scrollToStageSection(section: HTMLElement | null) {
 export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
-  const [filter, setFilter] = useState<Filter>('active')
-  const [sort, setSort] = useState<Sort>('updated')
+  const [filter, setFilter] = useState<Filter>('unfinished')
+  const [sort, setSort] = useState<Sort>('smart')
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
   const [editingId, setEditingId] = useState<string | 'new' | null>(null)
   const [stageEditorOpen, setStageEditorOpen] = useState(false)
@@ -303,15 +315,23 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
   const visibleProjects = useMemo(() => {
     const needle = deferredQuery.trim().toLocaleLowerCase()
     const direction = sortDirection === 'asc' ? 1 : -1
+    const ranks = new Map(hydratedProjects.map(p => [p.id, deadline(p, today).rank]))
     return [...hydratedProjects]
       .filter((project) => {
         if (filter === 'all') return true
+        if (filter === 'unfinished') return !project.taskCompleted
         if (filter === 'complete') return project.taskCompleted
         if (filter === 'dueSoon') return !project.taskCompleted && project.taskEnd >= today && project.taskEnd <= weekEnd
         return isPendingProject(project, today)
       })
       .filter((project) => !needle || `${project.name} ${project.client} ${project.location}`.toLocaleLowerCase().includes(needle))
       .sort((left, right) => {
+        if (sort === 'smart') {
+          const rank = ranks.get(left.id)!
+          return rank - ranks.get(right.id)! || (rank === 3
+            ? left.taskStart.localeCompare(right.taskStart)
+            : left.taskEnd.localeCompare(right.taskEnd))
+        }
         if (sort === 'progress') return ((displayPercent(left)??-1) - (displayPercent(right)??-1)) * direction
         if (sort === 'designStart') return left.designStart.localeCompare(right.designStart) * direction
         if (sort === 'taskEnd') return left.taskEnd.localeCompare(right.taskEnd) * direction
@@ -352,8 +372,20 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
       {onLink&&<p className="flowline-reader-status">{flowline.status}{flowline.at?` · ${new Date(flowline.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}`:''}{flowline.cached?' · 上次记录':''}<span>含设计项目流程的项目自动显示</span></p>}
       <div className="stage-portfolio-tools">
         <label><Search size={15} /><input aria-label="搜索阶段项目" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索项目、客户或地点" /></label>
-        <div className="stage-select-wrap"><select aria-label="筛选阶段项目" value={filter} onChange={(event) => setFilter(event.target.value as Filter)}><option value="active">待推进</option><option value="dueSoon">7天内到期</option><option value="all">全部项目</option><option value="complete">已完成</option></select><ChevronDown size={14} /></div>
-        <button type="button" className="ghost-button" onClick={() => selectSort(sort === 'updated' ? 'progress' : 'updated', 'desc')}><ArrowDownUp size={14} />{sort === 'progress' ? '进度优先' : sort === 'taskEnd' ? '到期优先' : '最近更新'}</button>
+        <div className="stage-select-wrap"><select aria-label="筛选阶段项目" value={filter} onChange={(event) => setFilter(event.target.value as Filter)}><option value="unfinished">未完结</option><option value="active">待推进</option><option value="dueSoon">7天内到期</option><option value="all">全部项目</option><option value="complete">已完成</option></select><ChevronDown size={14} /></div>
+        <div className="stage-select-wrap">
+          <select aria-label="阶段项目排序" value={sort} onChange={event => {
+            const next = event.target.value as Sort
+            setSort(next)
+            setSortDirection(next === 'progress' || next === 'updated' ? 'desc' : 'asc')
+          }}>
+            <option value="smart">智能排序</option>
+            <option value="updated">最近更新</option>
+            <option value="progress">进度优先</option>
+            <option value="taskEnd">到期优先</option>
+            <option value="designStart">设计周期</option>
+          </select><ChevronDown size={14} />
+        </div>
       </div>
 
       <div className="stage-summary" role="group" aria-label="项目数据总览" tabIndex={-1} ref={summaryRef}>

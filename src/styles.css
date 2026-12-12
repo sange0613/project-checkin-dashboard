@@ -359,7 +359,16 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-gantt-heading h3 { margin: 0; font-size: 13px; }
 .stage-gantt-heading > div:last-child { display: flex; align-items: center; gap: 9px; color: #8b8b85; font-size: 9px; }
 .stage-gantt-heading button, .stage-overview button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #777771; cursor: pointer; font: inherit; font-size: 10px; }
-.stage-gantt-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.stage-gantt-scroll { overflow: auto; max-height: 65vh; overscroll-behavior-inline: contain; }
+.stage-gantt .stage-gantt-dates { position: sticky; top: 0; z-index: 6; background: white; }
+[data-theme="dark"] .stage-gantt .stage-gantt-dates { background: #222220; }
+.gantt-period b { margin-left: 3px; padding: 1px 4px; border-radius: 4px; font-weight: 500; }
+.gantt-period b[data-rank="0"] { color: #ac3631; background: #ffebe9; }
+.gantt-period b[data-rank="1"] { color: #945000; background: #fff1da; }
+.gantt-period b[data-rank="5"] { color: #2668b0; background: #e6f2ff; }
+[data-theme="dark"] .gantt-period b[data-rank="0"] { color: #ffaca5; background: #502d2c; }
+[data-theme="dark"] .gantt-period b[data-rank="1"] { color: #ffc78a; background: #493523; }
+[data-theme="dark"] .gantt-period b[data-rank="5"] { color: #99caff; background: #243c54; }
 .stage-gantt { position: relative; min-width: 100%; }
 .stage-gantt-dates { height: 34px; display: flex; border-bottom: 1px solid #eeeeea; color: #9b9b95; font: 600 8px var(--font-ui); font-variant-numeric: tabular-nums; }
 .stage-gantt-dates span { flex: 0 0 auto; display: grid; place-items: center; border-left: 1px solid #f4f4f1; }

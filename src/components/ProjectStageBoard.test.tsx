@@ -123,6 +123,7 @@ test('hides completed projects by default and locates projects due within seven 
         { id: 'stage-complete-task-open', name: '阶段完结但任务未完结', stageIndex: 14, createdAt: `${today}T00:00:00.000Z`, taskStart: today, taskEnd: addStageDays(today, 20) },
         { id: 'future', name: '尚未开始', stageIndex: 3, createdAt: `${today}T00:00:00.000Z`, taskStart: addStageDays(today, 10), taskEnd: addStageDays(today, 20) },
         { id: 'complete', name: '服务已完结', stageIndex: 14, createdAt: `${today}T00:00:00.000Z`, taskCompleted: true },
+        { id: 'late', name: '延期项目', stageIndex: 1, createdAt: today, taskStart: addStageDays(today, -5), taskEnd: addStageDays(today, -2) },
       ]}
       onTitleChange={vi.fn()}
       onLabelsChange={vi.fn()}
@@ -133,6 +134,11 @@ test('hides completed projects by default and locates projects due within seven 
     />,
   )
 
+  const gantt = screen.getByRole('region', { name: '项目排期' })
+  expect(gantt.querySelector('.stage-gantt-row')).toHaveTextContent('延期项目')
+  expect(gantt).toHaveTextContent('逾期 2 天')
+  expect(gantt).toHaveTextContent('剩 2 天')
+  expect(gantt).not.toHaveTextContent('服务已完结')
   await user.selectOptions(screen.getByRole('combobox', { name: '筛选阶段项目' }), 'all')
   await user.type(screen.getByRole('textbox', { name: '搜索阶段项目' }), '搜索不到')
   await user.click(screen.getByRole('button', { name: /待推进.*任务期内未完结/ }))
