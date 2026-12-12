@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2, Pin, EyeOff, Eye } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { getIntensity, getPeriodRatio } from '../domain/aggregation'
 import { getMonthDays, getMonthPeriods, getWeekPeriods, toDateKey, type Period } from '../domain/dateRanges'
 import type { Project, ViewMode } from '../domain/types'
@@ -33,7 +33,33 @@ function AggregateCell({ period, checked }: { period: Period; checked: Set<strin
 }
 
 export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle, onRename, onMove, onDelete, pinnedIds = [], onPin, onArchive, onReorder, categoryOf, locatedId }: Props) {
-  const [hovered, setHovered] = useState<{ projectId: string; dateKey: string } | null>(null)
+  // Hover is purely visual. Avoid reconciling every cell on pointer movement.
+  const active = useRef<HTMLButtonElement | null>(null)
+  const highlight = (cell: HTMLButtonElement, enabled: boolean) => {
+    const row = cell.parentElement
+    const grid = row?.parentElement
+    if (!grid || !row) return
+    const column = cell.dataset.column
+    row.querySelectorAll('.project-name-cell, .checkin-cell').forEach(el => el.classList.toggle('hover-row', enabled))
+    grid.querySelectorAll(`[data-column="${column}"]`).forEach(el => el.classList.toggle('hover-column', enabled))
+    cell.classList.toggle('hover-current', enabled)
+  }
+  const clear = () => {
+    if (active.current) highlight(active.current, false)
+    active.current = null
+  }
+  const show = (event: React.SyntheticEvent<HTMLButtonElement>) => {
+    if (active.current === event.currentTarget) return
+    clear()
+    active.current = event.currentTarget
+    highlight(event.currentTarget, true)
+  }
+  useLayoutEffect(() => {
+    const cell = active.current
+    if (cell?.isConnected) highlight(cell, true)
+    else active.current = null
+    return () => { if (active.current) highlight(active.current, false) }
+  })
   const [menuId, setMenuId] = useState<string | null>(null)
   const menuProject = projects.find(project => project.id === menuId)
   const canMove = (index: number, direction: -1 | 1) => {
@@ -41,7 +67,7 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
     return Boolean(project && neighbor && pinnedIds.includes(project.id) === pinnedIds.includes(neighbor.id))
   }
   const days = getMonthDays(anchor)
-  const periods = view === 'week' ? getWeekPeriods(today) : getMonthPeriods(today)
+  const periods = view === 'day' ? [] : view === 'week' ? getWeekPeriods(today) : getMonthPeriods(today)
   const columns = view === 'day' ? days.length : periods.length
   const gridStyle = { '--time-columns': columns } as React.CSSProperties
   const todayKey = toDateKey(today)
@@ -53,7 +79,7 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
         <div className="grid-header project-spacer">项目</div>
         {view === 'day'
           ? days.map(({ date, key }) => (
-              <div className={`grid-header day-header ${key === todayKey ? 'is-today' : ''} ${hovered?.dateKey === key ? 'hover-column' : ''}`} data-testid={`day-header-${key}`} key={key}>
+              <div data-column={key} className={`grid-header day-header ${key === todayKey ? 'is-today' : ''}`} data-testid={`day-header-${key}`} key={key}>
                 <span>{date.getDate()}</span>
                 <small>周{weekday[date.getDay()]}</small>
               </div>
@@ -71,7 +97,7 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
           const monthCount = days.filter(({ key }) => checked.has(key)).length
           return (
             <div className="project-row-contents" data-testid="project-row" key={project.id}>
-              <div className={`project-name-cell ${hovered?.projectId === project.id ? 'hover-row' : ''}`} data-testid="project-name-cell" data-located={locatedId === project.id || undefined} tabIndex={locatedId === project.id ? -1 : undefined} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = event.dataTransfer.getData('text/project-id'); if (projects.some(p => p.id === from) && from !== project.id) onReorder?.(from, project.id) }}>
+              <div className={`project-name-cell`} data-testid="project-name-cell" data-located={locatedId === project.id || undefined} tabIndex={locatedId === project.id ? -1 : undefined} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = event.dataTransfer.getData('text/project-id'); if (projects.some(p => p.id === from) && from !== project.id) onReorder?.(from, project.id) }}>
                 <i className="project-dot" draggable={Boolean(onReorder)} title="拖动排序，也可使用上移下移按钮" onDragStart={event => event.dataTransfer.setData('text/project-id', project.id)} />
                 {view === 'day' && <span className="month-count" aria-label={`${project.name}本月打卡`}>{monthCount}/{days.length}</span>}
                 <CheckinCategoryBadge category={categoryOf?.(project.id)} />
@@ -86,14 +112,14 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
                     return (
                       <button
                         key={key}
-                        className={`checkin-cell ${selected ? 'checked' : ''} ${key === todayKey ? 'today' : ''} ${hovered?.projectId === project.id ? 'hover-row' : ''} ${hovered?.dateKey === key ? 'hover-column' : ''} ${hovered?.projectId === project.id && hovered.dateKey === key ? 'hover-current' : ''}`}
+                        data-column={key} className={`checkin-cell ${selected ? 'checked' : ''} ${key === todayKey ? 'today' : ''}`}
                         aria-label={`${project.name} ${date.getMonth() + 1}月${date.getDate()}日`}
                         aria-pressed={selected}
                         disabled={future}
-                        onMouseEnter={() => setHovered({ projectId: project.id, dateKey: key })}
-                        onMouseLeave={() => setHovered(null)}
-                        onFocus={() => setHovered({ projectId: project.id, dateKey: key })}
-                        onBlur={() => setHovered(null)}
+                        onMouseEnter={show}
+                        onMouseLeave={clear}
+                        onFocus={show}
+                        onBlur={clear}
                         onClick={() => onToggle(project.id, key)}
                       />
                     )

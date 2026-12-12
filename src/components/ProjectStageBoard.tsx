@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, ArrowUp, CalendarDays, Check, ChevronDown, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import {
   PROJECT_STAGES,
@@ -41,9 +41,10 @@ function isPendingProject(project: StageDisplay, today: string) {
   return !project.taskCompleted && project.taskStart <= today && project.taskEnd >= today
 }
 
+const shortFormatter = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' })
 function shortDate(value: string) {
   if(!value||!Number.isFinite(Date.parse(value)))return '待排期'
-  return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(`${value}T00:00:00`))
+  return shortFormatter.format(new Date(`${value}T00:00:00`))
 }
 
 const dayWidth = 24
@@ -81,7 +82,7 @@ function validNodeDates(start:string,end:string){
   return /^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end
 }
 
-function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[]; labels: string[]; loading?: boolean }) {
+const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[]; labels: string[]; loading?: boolean }) {
   const [expanded,setExpanded]=useState<string[]>([])
   const [note,setNote]=useState<{title:string;remark:string}|null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -170,7 +171,7 @@ function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[];
       </div>
     </section>
   )
-}
+})
 
 function StageRail({ project, labels, onChange }: { project: StageDisplay; labels: string[]; onChange: (stageIndex: number) => void }) {
   if(project.flowline){labels=project.flowline.labels;project={...project,stageIndex:project.flowline.index}}

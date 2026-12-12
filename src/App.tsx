@@ -207,7 +207,9 @@ export default function App() {
   const [conflictCount, setConflictCount] = useState(0)
   useEffect(() => {
     let active = true
-    const timer = setInterval(() => setClock(Date.now()), 30_000)
+    const refreshClock = () => { if (!document.hidden) setClock(Date.now()) }
+    const timer = setInterval(refreshClock, 30_000)
+    document.addEventListener('visibilitychange', refreshClock)
     const connection = () => setOnline(navigator.onLine)
     const conflicts = () => {
       void readConflicts().then(entries => { if (active) setConflictCount(entries.length) }).catch(() => {})
@@ -215,7 +217,7 @@ export default function App() {
     conflicts()
     window.addEventListener('online', connection); window.addEventListener('offline', connection)
     window.addEventListener('recovery-updated', conflicts)
-    return () => { active = false; clearInterval(timer); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); window.removeEventListener('recovery-updated', conflicts) }
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', refreshClock); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); window.removeEventListener('recovery-updated', conflicts) }
   }, [])
   const [transferMessage, setTransferMessage] = useState('')
   const [saveError, setSaveError] = useState('')
@@ -286,11 +288,17 @@ export default function App() {
     return value === 'life' || value === 'work' ? value : ''
   }
   const matchesCategory = (project: Project) => categoryFilter === 'all' || categoryOf(project.id) === categoryFilter
+  const searchTerm = query.trim().toLocaleLowerCase()
+  const locateProject = (id: string) => {
+    setSearchOpen(false)
+    setQuery('')
+    setProjectLocation({ id })
+  }
   const visibleProjects = state.projects.filter((project) =>
     matchesCategory(project) &&
     (projectFilter === 'archived' ? project.archived : !project.archived) &&
     (projectFilter !== 'unchecked' || !(state.checkins[project.id] ?? []).includes(currentDay)) &&
-    project.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+    (!searchTerm || project.name.toLocaleLowerCase().includes(searchTerm)),
   ).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))
   const setPreference = (key: string, value: string | number | boolean) => update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }))
 
@@ -626,12 +634,24 @@ export default function App() {
               <div ref={searchBoxRef} className="search-bar">
                 <div className="search-field">
                 <Search size={16} aria-hidden="true" />
-                <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
+                <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus
+                  onKeyDown={event => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      setSearchOpen(false)
+                      setQuery('')
+                      searchButtonRef.current?.focus()
+                    } else if (event.key === 'Enter' && searchTerm && visibleProjects.length === 1) {
+                      event.preventDefault()
+                      locateProject(visibleProjects[0].id)
+                    }
+                  }} />
                 {query && <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => { setQuery(''); searchInputRef.current?.focus() }}><X size={16} aria-hidden="true" /></button>}
                 </div>
                 {!!query.trim() && <ul className="project-search-results" aria-label="项目搜索结果">
                   {visibleProjects.length ? visibleProjects.map(project => <li key={project.id}>
-                    <button type="button" onClick={() => { setSearchOpen(false); setQuery(''); setProjectLocation({ id: project.id }) }}>{project.name}</button>
+                    <button type="button" onClick={() => locateProject(project.id)}>{project.name}</button>
                   </li>) : <li className="project-search-empty">没有匹配的项目</li>}
                 </ul>}
               </div>
