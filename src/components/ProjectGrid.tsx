@@ -21,6 +21,7 @@ type Props = {
   onArchive?: (id: string) => void
   onReorder?: (from: string, to: string) => void
   categoryOf?: (id: string) => CheckinCategory | ''
+  locatedId?: string
 }
 
 const weekday = ['日', '一', '二', '三', '四', '五', '六']
@@ -31,7 +32,7 @@ function AggregateCell({ period, checked }: { period: Period; checked: Set<strin
   return <div className="aggregate-cell" data-intensity={intensity} title={`${Math.round(ratio * 100)}%`} />
 }
 
-export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle, onRename, onMove, onDelete, pinnedIds = [], onPin, onArchive, onReorder, categoryOf }: Props) {
+export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle, onRename, onMove, onDelete, pinnedIds = [], onPin, onArchive, onReorder, categoryOf, locatedId }: Props) {
   const [hovered, setHovered] = useState<{ projectId: string; dateKey: string } | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
   const menuProject = projects.find(project => project.id === menuId)
@@ -70,7 +71,7 @@ export function ProjectGrid({ view, anchor, today, projects, checkins, onToggle,
           const monthCount = days.filter(({ key }) => checked.has(key)).length
           return (
             <div className="project-row-contents" data-testid="project-row" key={project.id}>
-              <div className={`project-name-cell ${hovered?.projectId === project.id ? 'hover-row' : ''}`} data-testid="project-name-cell" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = event.dataTransfer.getData('text/project-id'); if (projects.some(p => p.id === from) && from !== project.id) onReorder?.(from, project.id) }}>
+              <div className={`project-name-cell ${hovered?.projectId === project.id ? 'hover-row' : ''}`} data-testid="project-name-cell" data-located={locatedId === project.id || undefined} tabIndex={locatedId === project.id ? -1 : undefined} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = event.dataTransfer.getData('text/project-id'); if (projects.some(p => p.id === from) && from !== project.id) onReorder?.(from, project.id) }}>
                 <i className="project-dot" draggable={Boolean(onReorder)} title="拖动排序，也可使用上移下移按钮" onDragStart={event => event.dataTransfer.setData('text/project-id', project.id)} />
                 {view === 'day' && <span className="month-count" aria-label={`${project.name}本月打卡`}>{monthCount}/{days.length}</span>}
                 <CheckinCategoryBadge category={categoryOf?.(project.id)} />

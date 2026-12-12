@@ -179,6 +179,16 @@ export default function App() {
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
+  const [projectLocation, setProjectLocation] = useState<{ id: string }>()
+  useEffect(() => {
+    if (!projectLocation) return
+    const row = document.querySelector<HTMLElement>('.project-name-cell[data-located="true"]')
+    row?.focus({ preventScroll: true })
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    row?.scrollIntoView?.({ behavior: reduced ? 'instant' : 'smooth', block: 'center', inline: 'nearest' })
+    const timer = window.setTimeout(() => setProjectLocation(undefined), 2500)
+    return () => window.clearTimeout(timer)
+  }, [projectLocation])
   useEffect(() => {
     if (!searchOpen) return
     const dismiss = (event: MouseEvent) => {
@@ -614,9 +624,16 @@ export default function App() {
             <button ref={searchButtonRef} className="icon-button" aria-expanded={searchOpen} aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { if (searchOpen && webCheckinView === 'table') { setSearchOpen(false); setQuery('') } else { setSearchOpen(true); setWebCheckinView('table') } }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
             {searchOpen && (
               <div ref={searchBoxRef} className="search-bar">
+                <div className="search-field">
                 <Search size={16} aria-hidden="true" />
                 <input ref={searchInputRef} type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
                 {query && <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => { setQuery(''); searchInputRef.current?.focus() }}><X size={16} aria-hidden="true" /></button>}
+                </div>
+                {!!query.trim() && <ul className="project-search-results" aria-label="项目搜索结果">
+                  {visibleProjects.length ? visibleProjects.map(project => <li key={project.id}>
+                    <button type="button" onClick={() => { setSearchOpen(false); setQuery(''); setProjectLocation({ id: project.id }) }}>{project.name}</button>
+                  </li>) : <li className="project-search-empty">没有匹配的项目</li>}
+                </ul>}
               </div>
             )}
           </div>
@@ -673,7 +690,7 @@ export default function App() {
         <div className="checkin-view-stack">
         <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
         <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
-        <ProjectGrid view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
+        <ProjectGrid locatedId={projectLocation?.id} view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
         {!visibleProjects.length && (
           <div className="empty-state">
             <div className="empty-mark">日</div>
