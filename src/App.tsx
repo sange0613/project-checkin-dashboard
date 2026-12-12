@@ -170,12 +170,24 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => ({ ...repository.load(), anchorDate: new Date().toISOString() }))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
   const [syncPanelVersion, setSyncPanelVersion] = useState(0)
   const [recentLaunchShortcut, setRecentLaunchShortcut] = useState('')
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
+  useEffect(() => {
+    if (!searchOpen) return
+    const dismiss = (event: MouseEvent) => {
+      if (!(event.target instanceof Node) || searchBoxRef.current?.contains(event.target) || searchButtonRef.current?.contains(event.target)) return
+      setSearchOpen(false)
+      setQuery('')
+    }
+    document.addEventListener('click', dismiss)
+    return () => document.removeEventListener('click', dismiss)
+  }, [searchOpen])
   const [projectFilter, setProjectFilter] = useState<'all' | 'unchecked' | 'archived'>('all')
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [clock, setClock] = useState(() => Date.now())
@@ -596,7 +608,7 @@ export default function App() {
         <div className="top-actions" data-compact={phoneScreen || undefined}>
           <ShortcutBar compact={phoneScreen} actions={phoneScreen ? mobileActions : undefined} onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
           {!phoneScreen && <button className="icon-button" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>}
-          <button className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { setSearchOpen(webCheckinView !== 'table' || !searchOpen); setWebCheckinView('table') }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
+          <button ref={searchButtonRef} className="icon-button" aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { if (searchOpen && webCheckinView === 'table') { setSearchOpen(false); setQuery('') } else { setSearchOpen(true); setWebCheckinView('table') } }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>
           {!phoneScreen && !activeToolId && <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={openSettings}><Settings size={17} aria-hidden="true" /></button>}
         </div>
       </header>
@@ -621,7 +633,7 @@ export default function App() {
           <section className="workspace dashboard-workspace" id="dashboard-checkins" aria-label="项目打卡与总览">
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
         {searchOpen && (
-          <div className="search-bar" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
+          <div ref={searchBoxRef} className="search-bar" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
             <Search size={16} />
             <input type="search" aria-label="搜索项目" placeholder="搜索项目…" value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
           </div>

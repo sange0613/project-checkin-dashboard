@@ -171,6 +171,24 @@ test('keeps the page usable and exposes backup export when primary storage is fu
   } finally { spy.mockRestore() }
 })
 
+test('clears the search filter on empty input or outside click', async () => {
+  const initial = createInitialState()
+  initial.projects = ['晨读', '散步'].map((name, index) => ({ id: String(index), name, createdAt: '', archived: false }))
+  localStorage.setItem('project-checkins', JSON.stringify({ version: 1, state: initial }))
+  render(<App />)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: '搜索项目' }))
+  const input = screen.getByRole('searchbox', { name: '搜索项目' })
+  await user.type(input, '晨读')
+  expect(screen.getAllByTestId('project-row')).toHaveLength(1)
+  await user.clear(input)
+  expect(screen.getAllByTestId('project-row')).toHaveLength(2)
+  await user.type(input, '散步')
+  await user.click(document.body)
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  expect(screen.getAllByTestId('project-row')).toHaveLength(2)
+})
+
 test('keeps the check-in views without the daily summary', () => {
   render(<App />)
   expect(screen.queryByRole('navigation', { name: '今日摘要' })).not.toBeInTheDocument()
