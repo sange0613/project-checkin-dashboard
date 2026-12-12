@@ -55,7 +55,7 @@ function validNodeDates(start:string,end:string){
   return /^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end
 }
 
-function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: string[] }) {
+function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[]; labels: string[]; loading?: boolean }) {
   const [expanded,setExpanded]=useState<string[]>([])
   const [note,setNote]=useState<{title:string;remark:string}|null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -93,7 +93,7 @@ function ProjectGantt({ projects, labels }: { projects: StageDisplay[]; labels: 
     return () => cancelAnimationFrame(frame)
   }, [todayIndex, chart?.start, chart?.end, labelWidth])
 
-  if (!chart) return <div className="stage-gantt-empty">添加项目后显示排期甘特图</div>
+  if (!chart) return <div className="stage-gantt-empty">{loading ? '正在加载流程排期…' : '添加项目后显示排期甘特图'}</div>
   const chartWidth = chart.days.length * dayWidth
   const acrossYears = chart.start.slice(0, 4) !== chart.end.slice(0, 4)
   const locateToday = () => {
@@ -325,7 +325,7 @@ export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLa
         <div><span>平均进度</span><strong>{average}<i>%</i></strong><small>全部项目</small></div>
       </div>
 
-      <ProjectGantt projects={visibleProjects} labels={labels} />
+      <ProjectGantt projects={visibleProjects} labels={labels} loading={flowline.loading} />
 
       <div id="stage-project-details" ref={detailsRef} hidden={!detailsOpen}>
       <div className="stage-overview">
