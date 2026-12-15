@@ -50,6 +50,7 @@ const integratedTools = [
 type IntegratedToolId = typeof integratedTools[number]['id']
 
 type IntegratedToolWorkspaceProps = {
+  inline?: boolean
   activeToolId: IntegratedToolId
   loadedToolIds: IntegratedToolId[]
   dataRevision: number
@@ -59,7 +60,7 @@ type IntegratedToolWorkspaceProps = {
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose, inline }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
@@ -89,7 +90,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
 
   return (
     <section className={`integrated-workspace${activeToolId === 'thoughts' && thoughtsExpanded ? ' thoughts-expanded' : ''}`} aria-label="综合工具">
-      <header className="integrated-toolbar">
+      {!inline && <header className="integrated-toolbar">
         <nav className="integrated-tabs" aria-label="综合工具切换">
           {integratedTools.map((tool) => (
             <button
@@ -113,7 +114,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
             <X size={17} />
           </button>
         </div>
-      </header>
+      </header>}
       <div className="integrated-frame-stack">
         {loadedToolIds.map((toolId) => {
           const tool = integratedTools.find((item) => item.id === toolId)
@@ -656,7 +657,11 @@ export default function App() {
         <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
       </nav>}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
-        config={state.preferences?.launchBoard} onOpen={openIntegratedTool} />}
+        config={state.preferences?.launchBoard} renderTool={(id, close) => (
+          <IntegratedToolWorkspace inline activeToolId={id} loadedToolIds={[id]}
+            dataRevision={suiteSync.toolDataRevision} syncCode={suiteSync.connectedCode}
+            onSettings={openSettings} onSelect={openIntegratedTool} onClose={close} />
+        )} />}
       {activeToolId ? (
         <IntegratedToolWorkspace
           activeToolId={activeToolId}

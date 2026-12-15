@@ -1,6 +1,18 @@
 .launch-board { padding: 14px clamp(14px, 3vw, 36px) 18px; border-bottom: 1px solid #8883; }
 .launch-card { display: grid; align-content: start; justify-items: start; gap: 5px; width: 100%; min-height: 114px; padding: 10px; background: var(--theme-page); color: inherit; border: 1px solid #8884; border-radius: 12px; text-align: left; text-decoration: none; cursor: pointer; }
 .launch-card:hover { border-color: #888; }
+.launch-card[aria-expanded=true] { border-color:currentColor; background:var(--theme-surface) }
+#home-tool-panel { margin-top:8px; border:1px solid #8884; border-radius:12px; background:var(--theme-surface) }
+#home-tool-panel > header { display:flex; align-items:center; gap:4px; padding:3px 7px 3px 14px; font-size:13px }
+#home-tool-panel > header strong { margin-right:auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#home-tool-panel .integrated-workspace { min-height:0; border-radius:0 0 12px 12px }
+#home-tool-panel > iframe, #home-tool-panel .integrated-workspace:not(.thoughts-expanded) .integrated-frame-stack {
+  height:70vh; height:70dvh; min-height:340px; border-radius:0 0 12px 12px; overflow:hidden;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #home-tool-panel { animation:reveal-home-tool .16s ease-out }
+  @keyframes reveal-home-tool { from { opacity:0; transform:translateY(-6px) } }
+}
 .launch-card strong, .launch-card small { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .launch-card strong { font-size: 13px; }
 .launch-card small { font-size: 11px; opacity: .75; }

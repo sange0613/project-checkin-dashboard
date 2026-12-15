@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ExternalLink, X } from 'lucide-react'
 import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
 
@@ -30,8 +30,9 @@ function readConfig(raw: unknown): Config {
   } catch { return { hidden: [], custom: [] } }
 }
 
-export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false }: {
-  links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void; onOpen?: (tool: ToolId) => void
+export function LaunchBoard({ links, order, config, onChange, renderTool, onAddShortcut, navigation, management = false }: {
+  links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void
+  renderTool?: (tool: ToolId, close: () => void) => React.ReactNode
   onAddShortcut?: (shortcut: Shortcut, board?: string) => void
   navigation?: (freeze: () => void, placement: {
     homeIds: string[]
@@ -40,6 +41,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   management?: boolean
 }) {
   const [quickMessage, setQuickMessage] = useState('')
+  const [openId, setOpenId] = useState('')
   const [addHome, setAddHome] = useState(false)
   const [destination, setDestination] = useState<number | null>(null)
   const [slot, setSlot] = useState<number | null>(null)
@@ -81,9 +83,16 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     setSlot(null)
   }
   function renderCard(card: Card) {
+    const toggle = () => setOpenId(current => current === card.id ? '' : card.id)
+    const expanded = { 'aria-expanded': openId === card.id, 'aria-controls': openId === card.id ? 'home-tool-panel' : undefined }
     const content = <><span className="launch-icon" aria-hidden="true">{card.icon}</span><strong>{card.name}</strong><small>{card.detail}</small></>
-    return card.href ? <a className="launch-card" href={card.href} target="_blank" rel="noopener noreferrer">{content}</a>
-      : <button className="launch-card" type="button" onClick={() => card.tool && onOpen?.(card.tool)}>{content}</button>
+    return card.href ? <a className="launch-card" {...expanded} href={card.href} target="_blank" rel="noopener noreferrer"
+      onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        toggle()
+      }}>{content}</a>
+      : <button className="launch-card" {...expanded} type="button" onClick={toggle}>{content}</button>
   }
   if (management) return <details className="category-manager launch-settings">
     <summary className="section-toggle">管理常用入口 <span>4 张卡片 <ChevronDown size={13} aria-hidden="true" /></span></summary>
@@ -156,9 +165,22 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     </div>
   </details>
 
+  const active = favorites.find(card => card.id === openId)
+  const close = () => setOpenId('')
   return <section className="launch-board" aria-label="常用入口卡片">
     <div className="launch-favorites" role="group" aria-label="常用卡片栏">
       {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>
+    {active && <section id="home-tool-panel" key={active.id} aria-label={active.name + '面板'}>
+      <header>
+        <strong>{active.name}</strong>
+        {active.href && <a className="icon-button" href={active.href} target="_blank" rel="noopener noreferrer"
+          aria-label={'在新标签页打开' + active.name}><ExternalLink size={15} /></a>}
+        <button type="button" className="icon-button" onClick={close} aria-label="收起卡片内容"><X size={16} /></button>
+      </header>
+      {active.href ? <iframe className="integrated-frame" title={active.name} src={active.href}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" referrerPolicy="no-referrer" />
+        : active.tool && renderTool?.(active.tool, close)}
+    </section>}
   </section>
 }

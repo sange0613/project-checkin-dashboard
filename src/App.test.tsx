@@ -396,6 +396,23 @@ test('opens and switches the integrated daily and item cost tools', async () => 
   expect(screen.getByRole('region', { name: '打卡活动' })).toBeVisible()
 })
 
+test('opens the four home tools inline without replacing the dashboard', async () => {
+  render(<App />)
+  const user = userEvent.setup()
+  const board = screen.getByRole('group', { name: '常用卡片栏' })
+  const dashboard = document.getElementById('dashboard-checkins')
+  for (const name of ['每日卡路里', '物品日均成本', '待办看板', '思路与目标']) {
+    const card = within(board).getByRole('button', { name: new RegExp(name) })
+    await user.click(card)
+    expect(card).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelectorAll('#home-tool-panel iframe')).toHaveLength(1)
+    expect(within(screen.getByRole('region', { name: name + '面板' })).getByTitle(name)).toBeVisible()
+    expect(dashboard).toBeVisible()
+  }
+  await user.click(within(board).getByRole('button', { name: /思路与目标/ }))
+  expect(document.getElementById('home-tool-panel')).toBeNull()
+})
+
 test('keeps retired tools out of the dashboard and overflow menu', async () => {
   render(<App />)
   await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
