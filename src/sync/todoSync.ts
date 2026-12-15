@@ -7,7 +7,7 @@ type Register = VersionStamp & { value: Value }
 export type TodoSync = { version: 1; fields: Record<string, Register> }
 export type TodoTask = { id: string; title: string; notes: string; status: string; due: string; sample?: boolean; createdAt?: string | null; tags?: string[]; project?: string }
 export type TodoColumn = { id: string; label: string; completed?: boolean }
-export type TodoBoard = { id: string; name: string; columns: TodoColumn[]; tasks: TodoTask[]; tagOptions?: string[]; projectOptions?: string[] }
+export type TodoBoard = { id: string; name: string; columns: TodoColumn[]; tasks: TodoTask[]; tagOptions?: string[]; projectOptions?: string[]; projectLinks?: string[] }
 export type TodoWorkspace = { boards: TodoBoard[]; activeBoardId: string }
 const BASE: VersionStamp = { updatedAt: 0, updatedBy: '' }
 const object = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -23,7 +23,7 @@ function flatten(workspace: TodoWorkspace): Record<string, Value> {
     for (const [field, value] of Object.entries(values)) fields[key(kind, board, id, field)] = value
   }
   workspace.boards.forEach((board, order) => {
-    add('board', board.id, board.id, { name: board.name, order, tagOptions: board.tagOptions ?? [], projectOptions: board.projectOptions ?? [] })
+    add('board', board.id, board.id, { name: board.name, order, tagOptions: board.tagOptions ?? [], projectOptions: board.projectOptions ?? [], projectLinks: board.projectLinks ?? [] })
     board.columns.forEach((column, order) => add('column', board.id, column.id, { label: column.label, completed: column.completed ?? column.id === 'done', order }))
     board.tasks.forEach((task, order) => add('task', board.id, task.id, { title: task.title, notes: task.notes, status: task.status, due: task.due, sample: task.sample === true, createdAt: task.createdAt ?? null, tags: task.tags ?? [], project: task.project ?? '', order }))
   })
@@ -96,7 +96,7 @@ export function todoWorkspace(value: TodoSync, activeBoardId = ''): TodoWorkspac
     const columns: TodoColumn[] = list('column', id).map(({ id, fields }) => ({ id, label: String(fields.label || '待办'), completed: fields.completed === true }))
     if (!columns.length) columns.push({ id: 'todo', label: '待办', completed: false })
     const tasks: TodoTask[] = list('task', id).filter(({ fields }) => typeof fields.title === 'string' && fields.title.trim()).map(({ id, fields: f }) => ({ id, title: String(f.title), notes: String(f.notes ?? ''), status: columns.some(c => c.id === f.status) ? String(f.status) : columns[0].id, due: String(f.due ?? ''), sample: f.sample === true, createdAt: typeof f.createdAt === 'string' ? f.createdAt : null, tags: Array.isArray(f.tags) ? f.tags : [], project: String(f.project ?? '') }))
-    return { id, name: String(fields.name || '我的看板'), columns, tasks, tagOptions: Array.isArray(fields.tagOptions) ? fields.tagOptions : [], projectOptions: Array.isArray(fields.projectOptions) ? fields.projectOptions : [] }
+    return { id, name: String(fields.name || '我的看板'), columns, tasks, tagOptions: Array.isArray(fields.tagOptions) ? fields.tagOptions : [], projectOptions: Array.isArray(fields.projectOptions) ? fields.projectOptions : [], projectLinks: Array.isArray(fields.projectLinks) ? fields.projectLinks : [] }
   })
   return { boards, activeBoardId: boards.some(b => b.id === activeBoardId) ? activeBoardId : boards[0]?.id ?? '' }
 }

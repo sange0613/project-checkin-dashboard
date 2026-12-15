@@ -30,7 +30,7 @@ import { toDateKey } from './domain/dateRanges'
 import { exportFullBackup, parseFullBackup, restoreToolBackups } from './storage/suiteBackup'
 import { createLocalCheckinRepository } from './storage/localCheckinRepository'
 import { useFlowlineBridge } from './hooks/useFlowlineBridge'
-import { linkKey } from './domain/flowline'
+import { linkKey, todoProjectChoices } from './domain/flowline'
 import type { FlowBinding } from './domain/flowline'
 import { useSuiteSync } from '@app-sync'
 import { useTodoBridge } from './hooks/useTodoBridge'
@@ -232,7 +232,9 @@ export default function App() {
   const importInputRef = useRef<HTMLInputElement>(null)
   const suiteSync = useSuiteSync(state, setState)
   const flowline = useFlowlineBridge(suiteSync.connectedCode)
-  useTodoBridge(suiteSync.toolDataRevision, suiteSync.message)
+  const todoProjects = useMemo(() => todoProjectChoices(state.stageProjects, state.preferences ?? {}, flowline),
+    [state.stageProjects, state.preferences, flowline])
+  useTodoBridge(suiteSync.toolDataRevision, suiteSync.message, todoProjects)
   const currentDay = toDateKey(new Date(clock))
   const today = useMemo(() => new Date(`${currentDay}T12:00:00`), [currentDay])
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false

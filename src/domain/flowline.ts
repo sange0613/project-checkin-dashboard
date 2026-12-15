@@ -9,6 +9,24 @@ export type FlowBinding={projectId:string;flowId:string;mode:'follow'|'manual'}
 export type FlowState={data:FlowWorkspace;ready:boolean;status:string;at:number;cached:boolean;loading?:boolean}
 export type FlowView={available:boolean;listName?:string;stages:FlowStage[];label:string;next:string;percent:number|null;nodePercent:number;completed:number;total:number;labels:string[];doneIndices:number[];index:number;allDone:boolean;scheduled:boolean;stageId:string;taskId:string;url:string;projectName:string;actualStartedAt:string;actualCompletedAt:string;message?:string}
 export type StageDisplay=ReturnType<typeof hydrateStageProject>&{flowline?:FlowView;automatic?:boolean}
+export type TodoProjectChoice = { id: string; name: string; source: string; cached: boolean }
+
+export function todoProjectChoices(saved: StageProject[], preferences: Record<string, SyncSettingValue>, state: FlowState) {
+  const choices = new Map<string, TodoProjectChoice>()
+  for (const project of state.data.projects) {
+    if (project.archived) continue
+    const id = 'flowline:' + project.id
+    choices.set(id, { id, name: project.name.trim(), source: '流程管理', cached: !!state.cached })
+  }
+  for (const row of scheduleProjects(saved, preferences, state)) {
+    const binding = readBinding(preferences[linkKey(row.id)])
+    const id = row.automatic ? row.id : binding?.mode === 'follow' ? 'flowline:' + binding.projectId : 'stage:' + row.id
+    const flow = choices.get(id)
+    if (!flow && binding?.mode === 'follow') continue
+    choices.set(id, { id, name: flow?.name ?? row.name.trim(), source: flow ? '流程 · 设计阶段' : '设计阶段', cached: !!flow?.cached })
+  }
+  return [...choices.values()].filter(item => item.name)
+}
 export const FLOWLINE_URL='https://sange0613.github.io/flowline-dashboard/?dashboard=1'
 export const linkKey=(id:string)=>'flowline-link:'+id
 export function readBinding(value:SyncSettingValue|undefined):FlowBinding|null{try{const v=typeof value==='string'?JSON.parse(value):null;return v&&typeof v.projectId==='string'&&typeof v.flowId==='string'&&(v.mode==='follow'||v.mode==='manual')?v:null}catch{return null}}

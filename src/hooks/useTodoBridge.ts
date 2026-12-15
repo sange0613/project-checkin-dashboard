@@ -2,7 +2,21 @@ import { useEffect } from 'react'
 import { mergeTodoSync, normalizeTodoSync, TODO_SYNC_KEY } from '../sync/todoSync'
 import { captureTodoRemovals } from '../storage/recycleBin'
 
-export function useTodoBridge(revision: number, message: string) {
+import type { TodoProjectChoice } from '../domain/flowline'
+
+export function useTodoBridge(revision: number, message: string, projects?: TodoProjectChoice[]) {
+  useEffect(() => {
+    const origin = 'https://sange0613.github.io'
+    const receive = (event?: MessageEvent) => {
+      const target = document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')?.contentWindow
+      if (!target || !projects) return
+      if (event && (event.origin !== origin || event.source !== target || event.data?.type !== 'liubai-suite:projects-ready')) return
+      target.postMessage({ type: 'liubai-suite:projects', projects }, origin)
+    }
+    window.addEventListener('message', receive)
+    receive()
+    return () => window.removeEventListener('message', receive)
+  }, [projects])
   useEffect(() => {
     const frame = () => document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')
     const read = () => { try { return normalizeTodoSync(JSON.parse(localStorage.getItem(TODO_SYNC_KEY) ?? 'null')) } catch { return normalizeTodoSync(undefined) } }
