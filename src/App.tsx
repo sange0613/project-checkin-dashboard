@@ -175,7 +175,6 @@ export default function App() {
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const [dailyToolsOpen, setDailyToolsOpen] = useState(false)
   const [syncPanelVersion, setSyncPanelVersion] = useState(0)
-  const [recentLaunchShortcut, setRecentLaunchShortcut] = useState('')
   const settingsDialogRef = useRef<HTMLDialogElement>(null)
   const [webCheckinView, setWebCheckinView] = useState<'table' | 'habits'>('table')
   const [query, setQuery] = useState('')
@@ -547,8 +546,8 @@ export default function App() {
           onAdd={createProject} onRename={renameProject} onDelete={deleteProject}
           onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
         <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
-          config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onAdded={setRecentLaunchShortcut}
-          navigation={<ShortcutSettings hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } }))} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
+          config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)}
+          navigation={freeze => <ShortcutSettings hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => { freeze(); update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } })) }} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
           onAddShortcut={shortcut => update(current => {
             const links = readShortcuts(current.shortcutConfig)
             return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
@@ -665,7 +664,7 @@ export default function App() {
         <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
       </nav>}
       {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
-        config={state.preferences?.launchBoard} recentShortcut={recentLaunchShortcut} onOpen={openIntegratedTool} />}
+        config={state.preferences?.launchBoard} onOpen={openIntegratedTool} />}
       {activeToolId ? (
         <IntegratedToolWorkspace
           activeToolId={activeToolId}

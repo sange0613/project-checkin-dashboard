@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { migrateAccountUrl, sortShortcuts, type Shortcut } from './ShortcutBar'
 import './launchBoard.css'
@@ -32,29 +32,14 @@ function readConfig(raw: unknown): Config {
   } catch { return { hidden: [], custom: [] } }
 }
 
-export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false, recentShortcut = '', onAdded }: {
+export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void; onOpen?: (tool: ToolId) => void
   onAddShortcut?: (shortcut: Shortcut) => void
-  navigation?: React.ReactNode
+  navigation?: (freeze: () => void) => React.ReactNode
   management?: boolean
-  recentShortcut?: string
-  onAdded?: (id: string) => void
 }) {
   const [quickMessage, setQuickMessage] = useState('')
-  const [expanded, setExpanded] = useState(false)
-  const scrollBeforeToggle = useRef<number | null>(null)
-  useLayoutEffect(() => {
-    const previous = scrollBeforeToggle.current
-    scrollBeforeToggle.current = null
-    const page = document.scrollingElement
-    if (page && previous !== null && page.scrollTop !== previous) page.scrollTop = previous
-  }, [expanded])
-
-  function toggleExpanded() {
-    scrollBeforeToggle.current = document.scrollingElement?.scrollTop ?? null
-    setExpanded(open => !open)
-  }
-  const [message, setMessage] = useState('')
+  const [slot, setSlot] = useState<number | null>(null)
   const settings = readConfig(config)
   const coverUrl = 'https://sange0613.github.io/xuwu-cover-designer/'
   const hasCover = [...links, ...settings.custom].some(link => webUrl(link.href) === coverUrl)
@@ -65,38 +50,29 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     ...links.filter(link => !link.hidden).map(link => ({ id: link.href, icon: link.short, name: link.menuName ?? link.label, detail: new URL(link.href).hostname, href: link.href })),
     { id: 'github', icon: 'GH', name: 'GitHub', detail: '查看个人主页与仓库', href: 'https://github.com/sange0613' },
   ], order).concat(settings.custom)
-  useEffect(() => { if (recentShortcut) setExpanded(true) }, [recentShortcut])
   const save = (next: Config) => onChange?.(JSON.stringify(next))
   const visible = cards.filter(card => !settings.hidden.includes(card.id))
-  const recentCard = visible.find(card => card.id === recentShortcut)
-  const gridCards = recentCard ? [recentCard, ...visible.filter(card => card.id !== recentShortcut)] : visible
-  const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id)])]
-    .flatMap(id => visible.find(card => card.id === id) ?? []).slice(0, favoriteSlots)
+  const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id), ...cards.map(card => card.id)])]
+    .flatMap(id => cards.find(card => card.id === id) ?? []).slice(0, favoriteSlots)
+  function freeze() {
+    if (!settings.favorites || settings.favorites.length < favoriteSlots) {
+      save({ ...settings, favorites: favorites.map(card => card.id) })
+    }
+  }
+  function choose(id: string) {
+    if (slot === null) return
+    const previous = favorites[slot].id
+    save({ ...settings, favorites: favorites.map((card, index) =>
+      index === slot ? id : card.id === id ? previous : card.id) })
+    setSlot(null)
+  }
   function renderCard(card: Card) {
     const content = <><span className="launch-icon" aria-hidden="true">{card.icon}</span><strong>{card.name}</strong><small>{card.detail}</small></>
     return card.href ? <a className="launch-card" href={card.href} target="_blank" rel="noopener noreferrer">{content}</a>
       : <button className="launch-card" type="button" onClick={() => card.tool && onOpen?.(card.tool)}>{content}</button>
   }
-  function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const fields = new FormData(form)
-    const name = String(fields.get('name') ?? '').trim()
-    const href = webUrl(String(fields.get('href') ?? '').trim())
-    if (!name || !href) { setMessage('请输入名称和完整的网址'); return }
-    const existing = cards.find(card => card.href && webUrl(card.href) === href)
-    if (existing) {
-      save({ ...settings, hidden: settings.hidden.filter(id => id !== existing.id) })
-    } else {
-      const detail = String(fields.get('detail') ?? '').trim() || new URL(href).hostname
-      save({ ...settings, custom: [...settings.custom, { id: 'custom:' + href, icon: Array.from(name)[0], name, detail, href }] })
-    }
-    setMessage('卡片已添加')
-    onAdded?.(existing?.id ?? 'custom:' + href)
-    form.reset()
-  }
   if (management) return <details className="category-manager launch-settings">
-    <summary className="section-toggle">管理常用入口 <span>{visible.length} 项 <ChevronDown size={13} aria-hidden="true" /></span></summary>
+    <summary className="section-toggle">管理常用入口 <span>4 张卡片 <ChevronDown size={13} aria-hidden="true" /></span></summary>
     <div role="group" aria-label="常用入口管理">
     {onAddShortcut && <form className="launch-quick-add" aria-label="添加网址到导航" onSubmit={event => {
       event.preventDefault()
@@ -112,7 +88,6 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       const name = String(fields.get('name') ?? '').trim() || hostname.replace(/^www\./i, '')
       const pinned = fields.has('pinned')
       onAddShortcut({ label: name, short: String(fields.get('short') ?? '').trim() || Array.from(name)[0], href, pinned })
-      onAdded?.(href)
       event.currentTarget.reset()
       setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
     }}>
@@ -123,58 +98,29 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       <button type="submit" className="primary-button">添加</button>
     </form>}
     {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
-    {navigation}
-    <details open={!navigation || undefined}><summary>首页卡片设置</summary>
-    <details className="launch-manage" open={!onAddShortcut || undefined}>
-      <summary>仅添加到卡片区</summary>
-      <form onSubmit={add}>
-        <input name="name" aria-label="卡片名称" placeholder="名称" maxLength={32} required />
-        <input name="href" aria-label="卡片网址" placeholder="https://" type="url" required />
-        <input name="detail" aria-label="用途说明" placeholder="用途（可选）" maxLength={64} />
-        <button type="submit">添加卡片</button>
-      </form>
-      {message && <p role="status">{message}</p>}
-    </details>
-      <div className="launch-favorite-settings">
-        {favorites.map((favorite, index) => <label key={index}>
-          常用卡片 {index + 1}
-          <select value={favorite.id} onChange={event => {
-            const selected = event.target.value
-            save({ ...settings, favorites: favorites.map((card, slot) => slot === index ? selected : card.id === selected ? favorite.id : card.id) })
-          }}>
-            {visible.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
-          </select>
-        </label>)}
-      </div>
-      <ul className="launch-settings-list" aria-label="入口卡片列表">
-        {cards.map(card => {
-          const hidden = settings.hidden.includes(card.id)
-          return <li key={card.id}><span title={card.name}>{card.name}</span>
-            <button type="button" className="category-manage-action" aria-label={hidden ? `加回 ${card.name}` : `移除卡片 ${card.name}`}
-              onClick={() => save({ ...settings, hidden: hidden ? settings.hidden.filter(id => id !== card.id) : [...settings.hidden, card.id] })}>{hidden ? '加回' : '移除'}</button></li>
-        })}
-      </ul>
-    </details>
+    <p className="slot-hint">首页大卡片 · 点击位置更换</p>
+    <div className="home-slots">
+      {favorites.map((card, index) => <button key={index} type="button"
+        aria-label={`卡片 ${index + 1}：${card.name}`} aria-pressed={slot === index}
+        onClick={() => setSlot(slot === index ? null : index)}>
+        <b>{card.icon}</b><span>{card.name}</span>
+      </button>)}
+    </div>
+    {slot === null ? navigation?.(freeze) : <div className="slot-picker">
+      <p>选择第 {slot + 1} 张卡片，已在首页的入口将互换位置。<button type="button" onClick={() => setSlot(null)}>取消</button></p>
+      <div>{cards.map(card => {
+        const position = favorites.findIndex(item => item.id === card.id)
+        return <button key={card.id} type="button" title={card.href ?? card.detail} onClick={() => choose(card.id)}>
+          <b>{card.icon}</b><span>{card.name}</span>{position >= 0 && <small>第 {position + 1} 位</small>}
+        </button>
+      })}</div>
+    </div>}
     </div>
   </details>
 
-  const expandCard = favorites.find(card => card.id === 'daily') ?? favorites[0]
-  const expandButton = <button type="button" className="icon-button launch-expand" aria-expanded={expanded}
-    aria-label={expanded ? '收起小方块' : '展开小方块'}
-    aria-controls={expanded ? 'launch-small-cards' : undefined} onClick={toggleExpanded}>
-    <ChevronDown size={16} aria-hidden="true" />
-  </button>
-
   return <section className="launch-board" aria-label="常用入口卡片">
     <div className="launch-favorites" role="group" aria-label="常用卡片栏">
-      {favorites.map(card => <div key={card.id} className={card.id === expandCard?.id ? 'launch-favorite-with-expand' : undefined}>
-        {renderCard(card)}
-        {card.id === expandCard?.id && expandButton}
-      </div>)}
-      {!expandCard && expandButton}
+      {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>
-    {expanded && <div className="launch-grid" id="launch-small-cards">
-      {gridCards.map(card => <article key={card.id}>{renderCard(card)}</article>)}
-    </div>}
   </section>
 }
