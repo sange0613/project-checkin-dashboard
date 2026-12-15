@@ -32,9 +32,10 @@ function readConfig(raw: unknown): Config {
   } catch { return { hidden: [], custom: [] } }
 }
 
-export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, management = false, recentShortcut = '', onAdded }: {
+export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false, recentShortcut = '', onAdded }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void; onOpen?: (tool: ToolId) => void
   onAddShortcut?: (shortcut: Shortcut) => void
+  navigation?: React.ReactNode
   management?: boolean
   recentShortcut?: string
   onAdded?: (id: string) => void
@@ -110,17 +111,20 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       if (links.some(link => webUrl(link.href) === href)) { setQuickMessage('这个网址已在导航设置中'); return }
       const name = String(fields.get('name') ?? '').trim() || hostname.replace(/^www\./i, '')
       const pinned = fields.has('pinned')
-      onAddShortcut({ label: name, short: Array.from(name)[0], href, pinned })
+      onAddShortcut({ label: name, short: String(fields.get('short') ?? '').trim() || Array.from(name)[0], href, pinned })
       onAdded?.(href)
       event.currentTarget.reset()
       setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
     }}>
       <input name="address" aria-label="导航网址" inputMode="url" placeholder="粘贴网址，如 example.com" required />
       <input name="name" aria-label="导航名称" placeholder="名称（可选）" maxLength={32} />
+      <input name="short" aria-label="导航小字" placeholder="字" maxLength={1} />
       <label><input name="pinned" type="checkbox" defaultChecked /> 显示在右上角</label>
       <button type="submit" className="primary-button">添加</button>
     </form>}
     {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
+    {navigation}
+    <details open={!navigation || undefined}><summary>首页卡片设置</summary>
     <details className="launch-manage" open={!onAddShortcut || undefined}>
       <summary>仅添加到卡片区</summary>
       <form onSubmit={add}>
@@ -150,6 +154,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
               onClick={() => save({ ...settings, hidden: hidden ? settings.hidden.filter(id => id !== card.id) : [...settings.hidden, card.id] })}>{hidden ? '加回' : '移除'}</button></li>
         })}
       </ul>
+    </details>
     </div>
   </details>
 

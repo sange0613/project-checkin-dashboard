@@ -228,6 +228,7 @@ export default function App() {
     return () => { window.removeEventListener('checkin-storage-error', failed); window.removeEventListener('recovery-storage-full', failed) }
   }, [])
   const [undo, setUndo] = useState<{ before: AppState; after: AppState } | null>(null)
+  const hiddenTools = Array.isArray(state.preferences?.hiddenTools) ? state.preferences.hiddenTools : []
   const shortcutOrder = Array.isArray(state.preferences?.shortcutOrder) ? state.preferences.shortcutOrder : []
   useEffect(() => { if (!undo) return; const timer = setTimeout(() => setUndo(null), 12000); return () => clearTimeout(timer) }, [undo])
   const [activeToolId, setActiveToolId] = useState<IntegratedToolId | null>(null)
@@ -300,7 +301,7 @@ export default function App() {
     (projectFilter !== 'unchecked' || !(state.checkins[project.id] ?? []).includes(currentDay)) &&
     (!searchTerm || project.name.toLocaleLowerCase().includes(searchTerm)),
   ).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`])))
-  const setPreference = (key: string, value: string | number | boolean) => update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }))
+  const setPreference = (key: string, value: string | number | boolean | string[]) => update(current => ({ ...current, preferences: { ...current.preferences, [key]: value } }))
 
   const setView = (view: ViewMode) => {
     setWebCheckinView('table')
@@ -547,6 +548,7 @@ export default function App() {
           onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
         <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
           config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)} onAdded={setRecentLaunchShortcut}
+          navigation={<ShortcutSettings hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } }))} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
           onAddShortcut={shortcut => update(current => {
             const links = readShortcuts(current.shortcutConfig)
             return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
@@ -588,7 +590,6 @@ export default function App() {
             <h3>阶段历史</h3><p>从本次更新开始记录进入阶段、任务完结及重新开启的时间，记录随同步码同步。</p>
             {readStageEvents(state).map((event, index) => <div className="recovery-row" key={`${event.at}-${index}`}>{event.name} · {event.label} · {event.action} · {new Date(event.at).toLocaleString('zh-CN')}</div>)}
           </details>
-          <ShortcutSettings links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } }))} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />
           <GoalProgressSettings current={state.progressCurrent} total={state.progressTotal} onCurrentChange={updateProgressCurrent} onTotalChange={updateProgressTotal} />
           <RandomPromptManager categories={state.randomCategories} onAdd={addRandomItem} onRename={renameRandomItem} onDelete={deleteRandomItem} />
           <RandomHistory categories={state.randomCategories} history={state.dailyRandomResults} />
@@ -626,7 +627,7 @@ export default function App() {
           ))}
         </nav>
         <div className="top-actions" data-compact={phoneScreen || undefined}>
-          <ShortcutBar compact={phoneScreen} actions={phoneScreen ? mobileActions : undefined} onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
+          <ShortcutBar hiddenTools={hiddenTools} compact={phoneScreen} actions={phoneScreen ? mobileActions : undefined} onOpenIntegratedTool={openIntegratedTool} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} />
           {!phoneScreen && <button className="icon-button" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>}
           <div className="project-search-anchor">
             <button ref={searchButtonRef} className="icon-button" aria-expanded={searchOpen} aria-label={searchOpen && webCheckinView === 'table' ? '关闭搜索' : '搜索项目'} onClick={() => { if (searchOpen && webCheckinView === 'table') { setSearchOpen(false); setQuery('') } else { setSearchOpen(true); setWebCheckinView('table') } }}>{searchOpen && webCheckinView === 'table' ? <X size={17} /> : <Search size={17} />}</button>

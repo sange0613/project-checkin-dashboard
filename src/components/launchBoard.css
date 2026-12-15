@@ -21,7 +21,9 @@
 .launch-favorite-settings label { display: grid; gap: 3px; font-size: 12px; }
 @media (max-width: 900px) { .launch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
+.nav-strip::-webkit-scrollbar { display:none }
+.top-actions[data-compact] .nav-strip { flex:1 1 auto }
+.top-actions[data-compact] .nav-strip .icon-button { flex:0 0 36px }
 .launch-board { padding-block: 8px 10px; }
 .launch-grid { gap: 6px; }
 .launch-favorites { gap: 4px; margin-bottom: 0; }
@@ -38,6 +40,24 @@
 .launch-quick-add > input:first-child { flex-grow: 2; }
 .launch-quick-add label, .launch-quick-message { font-size: 12px; }
 .launch-quick-message { margin: 0 0 8px; }
+.nav-strip { display:flex; gap:inherit; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.nav-strip:empty { display:none }
+.nav-strip .desktop-shortcuts { display:contents }
+.top-actions .nav-strip .icon-button { flex-shrink:0 }
+.launch-quick-add input[name=short] { flex:0 0 38px; text-align:center }
+.nav-manager { font-size:13px; margin-block:12px }
+.nav-manager p { font-size:12px; opacity:.72 }
+.nav-manager ol { margin:0; padding:0; list-style:none; max-height:42vh; overflow:auto; overscroll-behavior:contain }
+.nav-manager li { border-bottom:1px solid #8883 }
+.nav-line { display:flex; align-items:center; gap:5px; min-height:41px }
+.nav-line input,.nav-line strong { width:30px; line-height:28px; text-align:center; border:0; background:#8881; color:inherit; border-radius:7px; font:inherit; padding:6px 0 }
+.nav-line button,.nav-manager form button { cursor:pointer; color:inherit; background:none; border:none; font:inherit; min-height:34px; min-width:30px }
+.nav-line button:disabled { opacity:.2 }
+.nav-line .nav-name,.nav-line span { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; padding:0 4px }
+.nav-line button[role=switch] { background:#8885; border-radius:15px; width:36px; min-height:22px; padding:3px; margin:0 3px }
+.nav-line button[role=switch]::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002 }
+.nav-line button[aria-checked=true] { background:#4085db }
+.nav-line button[aria-checked=true]::before { transform:translateX(14px) }
 .launch-settings { margin-top: 7px; }
 .launch-settings .launch-manage > summary { cursor: pointer; font-size: 12px; padding-block: 6px; }
 .launch-settings .launch-manage :is(input, select), .launch-settings select { color: inherit; background: var(--theme-surface); border: 1px solid #8885; border-radius: 6px; }

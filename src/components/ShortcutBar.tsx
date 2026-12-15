@@ -1,5 +1,5 @@
 import { BookOpen, Github } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { MoreActions } from './MoreActions'
 
 type IntegratedToolId = 'daily' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
@@ -24,6 +24,7 @@ type Props = {
   onOpenIntegratedTool: (toolId: IntegratedToolId) => void
   links?: Shortcut[]
   order?: string[]
+  hiddenTools?: string[]
   compact?: boolean
   actions?: { label: string; icon: ReactNode; onClick: () => void }[]
 }
@@ -60,7 +61,7 @@ export function sortShortcuts<T extends { id: string }>(entries: T[], order: str
   return [...entries].sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length))
 }
 
-export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [], compact = false, actions = [] }: Props) {
+export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [], hiddenTools = [], compact = false, actions = [] }: Props) {
   const primary = [
     ...(['daily', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '物', '时', '待'][i]}</button> })),
     { id: 'text', node: <button type="button" className="icon-button shortcut-character" aria-label="字间排版" title="字间排版 · 模板随同步码同步" onClick={() => onOpenIntegratedTool('text')}>字</button> },
@@ -70,13 +71,31 @@ export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defa
     { id: 'github', node: <span className="desktop-shortcuts"><a className="icon-button" href="https://github.com/sange0613" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页" title="GitHub 主页"><Github size={17} /></a></span> },
   ]
 
+  const shown = sortShortcuts(primary.filter(entry => !hiddenTools.includes(entry.id)
+    && (!compact || entry.id === 'daily' || entry.id.startsWith('http'))), order)
+  const strip = useRef<HTMLDivElement>(null)
+  const previous = useRef(shown.map(entry => entry.id))
+  useLayoutEffect(() => {
+    const index = shown.findIndex(entry => !previous.current.includes(entry.id))
+    previous.current = shown.map(entry => entry.id)
+    const bar = strip.current
+    const target = bar?.querySelectorAll<HTMLElement>('.icon-button')[index]
+    if (!bar || !target) return
+    const bounds = bar.getBoundingClientRect()
+    const rect = target.getBoundingClientRect()
+    if (rect.right > bounds.right) bar.scrollLeft += rect.right - bounds.right
+    else if (rect.left < bounds.left) bar.scrollLeft -= bounds.left - rect.left
+  }, [shown])
+
   return (
     <>
-      {sortShortcuts(compact ? primary.filter(entry => entry.id === 'daily') : primary, order).map(entry => <Fragment key={entry.id}>{entry.node}</Fragment>)}
+      <div className="nav-strip" ref={strip}>
+        {shown.map(entry => <Fragment key={entry.id}>{entry.node}</Fragment>)}
+      </div>
       <MoreActions label="更多工具">
         {close => <>
           {actions.map(action => <button type="button" key={action.label} onClick={() => { close(); action.onClick() }}>{action.icon}{action.label}</button>)}
-          {compact && sortShortcuts(shortcutEntries([]).filter(entry => !['daily', 'github'].includes(entry.id)), order).map(entry => {
+          {sortShortcuts(shortcutEntries([]).filter(entry => entry.id !== 'github' && (hiddenTools.includes(entry.id) || (compact && entry.id !== 'daily'))), order).map(entry => {
             const [short, label] = entry.label.split(' · ')
             return entry.id === 'vocabulary'
               ? <a key={entry.id} href="https://sange1022.github.io/english-vocabulary-study/" target="_blank" rel="noopener noreferrer" onClick={close}><span aria-hidden="true">{short}</span>{label}</a>

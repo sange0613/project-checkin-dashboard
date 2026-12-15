@@ -347,7 +347,7 @@ test('opens the GitHub profile shortcut safely in a new tab', () => {
 
 test('places the synced tools first with daily at the front', () => {
   render(<App />)
-  const actions = document.querySelector('.top-actions')
+  const actions = document.querySelector('.top-actions .nav-strip')
   expect(actions).not.toBeNull()
   expect(Array.from(actions?.children ?? []).slice(0, 6).map((item) => item.getAttribute('aria-label')))
     .toEqual(['每日卡路里', '物品日均成本', '时间记录', '待办看板', '字间排版', '思路与目标'])
