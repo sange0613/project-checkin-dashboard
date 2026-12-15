@@ -44,7 +44,7 @@ const integratedTools = [
   { id: 'wuwu', label: '物', name: '物品日均成本', url: 'https://sange0613.github.io/wuwu/' },
   { id: 'todo', label: '待', name: '待办看板', url: 'https://sange0613.github.io/todolist/?suite=1' },
   { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/?suite=1' },
-  { id: 'flowline', label: '程', name: '项目流程管理', url: 'https://sange0613.github.io/flowline-dashboard/' },
+  { id: 'flowline', label: '程', name: '项目流程管理', url: 'https://sange0613.github.io/flowline-dashboard/?dashboard=1' },
 ] as const
 
 type IntegratedToolId = typeof integratedTools[number]['id']
@@ -131,7 +131,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
             <iframe
               key={tool.id}
               className="integrated-frame"
-              src={tool.id === 'flowline' ? tool.url + '?dashboard=1' : tool.url}
+              src={tool.url}
               ref={tool.id === 'thoughts' ? thoughtsFrameRef : tool.id === 'flowline' ? flowlineFrameRef : undefined}
               onLoad={tool.id === 'thoughts' || tool.id === 'flowline' ? (event) => {
                 if (tool.id === 'thoughts') setThoughtsExpanded(false)

@@ -48,6 +48,28 @@ beforeEach(() => {
   firestoreMock.getDocFromServer.mockReset()
 })
 
+test('follows a dashboard disconnect in another tab without reconnecting', async () => {
+  const key = 'project-suite-sync-code-v1'
+  localStorage.setItem(key, 'DASHBOARDTEST123')
+  firestoreMock.runTransaction.mockImplementation(async (_db, callback) => callback({
+    get: async () => ({ exists: () => false }), set: vi.fn(),
+  }))
+  const { result, unmount } = renderHook(() => {
+    const [state, setState] = useState(createInitialState())
+    return useSuiteSync(state, setState)
+  })
+  await waitFor(() => expect(result.current.status).toBe('synced'))
+  localStorage.removeItem(key)
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: null }))
+  })
+  expect(result.current.connectedCode).toBe('')
+  expect(result.current.status).toBe('local')
+  act(() => { window.dispatchEvent(new Event('online')) })
+  expect(firestoreMock.runTransaction).toHaveBeenCalledTimes(1)
+  unmount()
+})
+
 test('does not reconnect a legacy calorie code without a dashboard code', () => {
   localStorage.setItem('calorie-tracker-v1-sync-code', 'LEGACYONLY12345')
   const { result, unmount } = renderHook(() => {

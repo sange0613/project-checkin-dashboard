@@ -9,7 +9,7 @@ export type FlowBinding={projectId:string;flowId:string;mode:'follow'|'manual'}
 export type FlowState={data:FlowWorkspace;ready:boolean;status:string;at:number;cached:boolean;loading?:boolean}
 export type FlowView={available:boolean;listName?:string;stages:FlowStage[];label:string;next:string;percent:number|null;nodePercent:number;completed:number;total:number;labels:string[];doneIndices:number[];index:number;allDone:boolean;scheduled:boolean;stageId:string;taskId:string;url:string;projectName:string;actualStartedAt:string;actualCompletedAt:string;message?:string}
 export type StageDisplay=ReturnType<typeof hydrateStageProject>&{flowline?:FlowView;automatic?:boolean}
-export const FLOWLINE_URL='https://sange0613.github.io/flowline-dashboard/'
+export const FLOWLINE_URL='https://sange0613.github.io/flowline-dashboard/?dashboard=1'
 export const linkKey=(id:string)=>'flowline-link:'+id
 export function readBinding(value:SyncSettingValue|undefined):FlowBinding|null{try{const v=typeof value==='string'?JSON.parse(value):null;return v&&typeof v.projectId==='string'&&typeof v.flowId==='string'&&(v.mode==='follow'||v.mode==='manual')?v:null}catch{return null}}
 export function flowlineUrl(binding:FlowBinding,stageId='',taskId=''){const params=new URLSearchParams({project:binding.projectId,flow:binding.flowId});if(stageId)params.set('stage',stageId);if(taskId)params.set('task',taskId);return FLOWLINE_URL+'#'+params.toString()}

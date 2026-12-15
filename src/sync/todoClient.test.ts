@@ -73,7 +73,10 @@ test('changing the active view without changing data does not upload again', asy
 test('disconnect stops scheduled retries', async () => {
   mocked.transaction.mockRejectedValueOnce(new Error('temporary network failure'))
   await startTodoSync(adapter().api)
-  document.querySelector<HTMLButtonElement>('[data-disconnect]')!.click()
+  expect(document.querySelector('.todo-suite-controls')).toBeNull()
+  expect(localStorage.getItem('project-suite-sync-code-v1')).toBe('TODOTESTCODE12345')
+  localStorage.removeItem('project-suite-sync-code-v1')
+  window.dispatchEvent(new StorageEvent('storage', { key: 'project-suite-sync-code-v1', newValue: null }))
   await vi.advanceTimersByTimeAsync(60000)
   expect(mocked.transaction).toHaveBeenCalledTimes(1)
 })

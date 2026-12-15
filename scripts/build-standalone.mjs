@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { build } from 'vite'
 
@@ -48,13 +48,7 @@ async function inlinePage(pagePath) {
   return html
 }
 
-let html = await inlinePage(inputPath)
-const journalPath = join(inputDirectory, 'time-journal', 'index.html')
-if (existsSync(journalPath)) {
-  const journal = JSON.stringify(await inlinePage(journalPath)).replace(/</g, '\\u003c')
-  const payload = `<script id="standalone-time-journal" type="application/json">${journal}</script>`
-  html = html.includes('</body>') ? html.replace('</body>', () => `${payload}\n</body>`) : `${payload}\n${html}`
-}
+const html = await inlinePage(inputPath)
 mkdirSync(dirname(outputPath), { recursive: true })
 writeFileSync(outputPath, html)
 console.log(`已生成：${outputPath}`)

@@ -596,6 +596,18 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
   useEffect(() => {
     const saved = initialCode()
     if (saved.length >= 12) setConnectedCode(saved)
+    const followOtherDashboard = (event: StorageEvent) => {
+      if (event.key !== SUITE_CODE_KEY || event.storageArea && event.storageArea !== localStorage) return
+      const code = initialCode()
+      setCodeInputState(code)
+      setConnectedCode(code.length >= 12 ? code : '')
+      if (code.length < 12) {
+        setStatus('local')
+        setMessage('已断开，数据仍保存在当前浏览器')
+      }
+    }
+    window.addEventListener('storage', followOtherDashboard)
+    return () => window.removeEventListener('storage', followOtherDashboard)
   }, [])
 
   useEffect(() => {
