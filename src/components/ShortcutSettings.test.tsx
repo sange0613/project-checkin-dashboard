@@ -50,6 +50,26 @@ test('adds a custom character and hides links without deleting them', async () =
   expect(screen.getByRole('link', { name: /example.com/ })).toBeVisible()
 })
 
+test.each([true, false])('assigns a new URL to a home slot, with header visibility %s', async pinned => {
+  const user = userEvent.setup()
+  const { unmount } = render(<App />)
+  await user.click(screen.getByRole('button', { name: '设置与同步' }))
+  await user.click(screen.getByText('管理常用入口', { selector: 'summary' }))
+  await user.type(screen.getByLabelText('导航网址'), 'example.org')
+  if (!pinned) await user.click(screen.getByLabelText('右上角'))
+  await user.click(screen.getByLabelText('首页大卡片'))
+  const submit = document.querySelector<HTMLButtonElement>('.launch-targets button')!
+  await user.click(submit)
+  expect(screen.getByText('请点选下方要替换的卡片')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: /卡片 3：/ }))
+  await user.click(submit)
+  unmount()
+  render(<App />)
+  expect(document.querySelectorAll('.launch-favorites .launch-card')).toHaveLength(4)
+  expect(document.querySelector('.launch-favorites > div:nth-child(3) a')).toHaveAttribute('href', 'https://example.org/')
+  expect(Boolean(document.querySelector('.nav-strip a[href="https://example.org/"]'))).toBe(pinned)
+})
+
 test('keeps unlisted new links and permits GitHub to move to the front', () => {
   const entries = shortcutEntries(defaultShortcuts)
   const sorted = sortShortcuts(entries, ['github', defaultShortcuts[0].href, 'daily'])

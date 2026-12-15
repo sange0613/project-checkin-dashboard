@@ -34,11 +34,13 @@ function readConfig(raw: unknown): Config {
 
 export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void; onOpen?: (tool: ToolId) => void
-  onAddShortcut?: (shortcut: Shortcut) => void
+  onAddShortcut?: (shortcut: Shortcut, board?: string) => void
   navigation?: (freeze: () => void) => React.ReactNode
   management?: boolean
 }) {
   const [quickMessage, setQuickMessage] = useState('')
+  const [addHome, setAddHome] = useState(false)
+  const [destination, setDestination] = useState<number | null>(null)
   const [slot, setSlot] = useState<number | null>(null)
   const settings = readConfig(config)
   const coverUrl = 'https://sange0613.github.io/xuwu-cover-designer/'
@@ -87,22 +89,46 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       if (links.some(link => webUrl(link.href) === href)) { setQuickMessage('这个网址已在导航设置中'); return }
       const name = String(fields.get('name') ?? '').trim() || hostname.replace(/^www\./i, '')
       const pinned = fields.has('pinned')
-      onAddShortcut({ label: name, short: String(fields.get('short') ?? '').trim() || Array.from(name)[0], href, pinned })
+      const shortcut = { label: name, short: String(fields.get('short') ?? '').trim() || Array.from(name)[0], href, pinned }
+      if (addHome) {
+        if (destination === null) { setQuickMessage('请点选下方要替换的卡片'); return }
+        const ids = favorites.map(card => card.id)
+        const existing = ids.indexOf(href)
+        if (existing >= 0) ids[existing] = ids[destination]
+        ids[destination] = href
+        onAddShortcut(shortcut, JSON.stringify({ ...settings, favorites: ids }))
+        setQuickMessage(`已添加到${pinned ? '右上角和' : ''}首页第 ${destination + 1} 张卡片`)
+      } else {
+        onAddShortcut(shortcut)
+        setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
+      }
       event.currentTarget.reset()
-      setQuickMessage(pinned ? '已添加到导航栏' : '已添加到导航栏的「更多工具」')
+      setAddHome(false)
+      setDestination(null)
     }}>
       <input name="address" aria-label="导航网址" inputMode="url" placeholder="粘贴网址，如 example.com" required />
       <input name="name" aria-label="导航名称" placeholder="名称（可选）" maxLength={32} />
       <input name="short" aria-label="导航小字" placeholder="字" maxLength={1} />
-      <label><input name="pinned" type="checkbox" defaultChecked /> 显示在右上角</label>
-      <button type="submit" className="primary-button">添加</button>
+      <div className="launch-targets">
+        <label><input name="pinned" type="checkbox" defaultChecked /> 右上角</label>
+        <label><input type="checkbox" checked={addHome} onChange={event => {
+          setAddHome(event.target.checked)
+          setDestination(null)
+          setSlot(null)
+          setQuickMessage('')
+        }} /> 首页大卡片</label>
+        <button type="submit" className="primary-button">添加</button>
+      </div>
     </form>}
     {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
-    <p className="slot-hint">首页大卡片 · 点击位置更换</p>
+    <p className="slot-hint">{addHome ? destination === null ? '请选择要替换的卡片' : `将替换第 ${destination + 1} 张卡片，原入口仍保留` : '首页大卡片 · 点击位置更换'}</p>
     <div className="home-slots">
       {favorites.map((card, index) => <button key={index} type="button"
-        aria-label={`卡片 ${index + 1}：${card.name}`} aria-pressed={slot === index}
-        onClick={() => setSlot(slot === index ? null : index)}>
+        aria-label={`卡片 ${index + 1}：${card.name}`} aria-pressed={(addHome ? destination : slot) === index}
+        onClick={() => {
+          if (addHome) { setDestination(index); setQuickMessage('') }
+          else setSlot(slot === index ? null : index)
+        }}>
         <b>{card.icon}</b><span>{card.name}</span>
       </button>)}
     </div>

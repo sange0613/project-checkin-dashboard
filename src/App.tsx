@@ -548,9 +548,13 @@ export default function App() {
         <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
           config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)}
           navigation={freeze => <ShortcutSettings hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => { freeze(); update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } })) }} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
-          onAddShortcut={shortcut => update(current => {
+          onAddShortcut={(shortcut, board) => update(current => {
             const links = readShortcuts(current.shortcutConfig)
-            return { ...current, shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)) }
+            return {
+              ...current,
+              shortcutConfig: [...links, shortcut].map(link => JSON.stringify(link)),
+              ...(board ? { preferences: { ...current.preferences, launchBoard: board } } : {}),
+            }
           })} />
         <div className="dashboard-settings-disclosures">
           <button type="button" className="section-toggle dashboard-daily-toggle" aria-expanded={dailyToolsOpen} aria-controls="dashboard-daily-tools"
