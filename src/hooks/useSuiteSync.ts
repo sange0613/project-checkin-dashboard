@@ -151,7 +151,7 @@ function getDeviceId(): string {
 }
 
 function initialCode(): string {
-  return cleanSyncCode(localStorage.getItem(SUITE_CODE_KEY) || localStorage.getItem(DAILY_CODE_KEY) || '')
+  return cleanSyncCode(localStorage.getItem(SUITE_CODE_KEY) || '')
 }
 
 export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<AppState>>) {

@@ -385,7 +385,7 @@ test('opens and switches the integrated daily and item cost tools', async () => 
   await user.click(screen.getByRole('button', { name: '每日卡路里' }))
   const tools = screen.getByRole('region', { name: '综合工具' })
   expect(tools).toBeVisible()
-  expect(within(tools).getByTitle('每日卡路里')).toHaveAttribute('src', 'https://sange0613.github.io/daily-calorie-tracker/')
+  expect(within(tools).getByTitle('每日卡路里')).toHaveAttribute('src', 'https://sange0613.github.io/daily-calorie-tracker/?suite=1')
 
   await user.click(screen.getByRole('button', { name: '物品日均成本' }))
   expect(within(tools).getByTitle('物品日均成本')).toHaveAttribute('src', 'https://sange0613.github.io/wuwu/')
@@ -528,7 +528,7 @@ test('keeps sync settings collapsed until requested', async () => {
   expect(sync.nextElementSibling).toHaveClass('category-manager')
   expect(within(sync).queryByRole('textbox', { name: '同步码' })).not.toBeInTheDocument()
   await user.click(within(sync).getByRole('button', { name: '展开同步设置' }))
-  expect(within(sync).getByText('项目、饮食、清单、物品与待办')).toBeVisible()
+  expect(within(sync).getByText('项目、饮食、清单、物品、待办与思路目标')).toBeVisible()
   expect(within(sync).getByRole('textbox', { name: '同步码' })).toBeVisible()
   expect(within(sync).getByRole('button', { name: '连接' })).toBeVisible()
   expect(within(sync).getByRole('button', { name: '新建同步码' })).toBeVisible()

@@ -48,6 +48,17 @@ beforeEach(() => {
   firestoreMock.getDocFromServer.mockReset()
 })
 
+test('does not reconnect a legacy calorie code without a dashboard code', () => {
+  localStorage.setItem('calorie-tracker-v1-sync-code', 'LEGACYONLY12345')
+  const { result, unmount } = renderHook(() => {
+    const [state, setState] = useState(createInitialState())
+    return useSuiteSync(state, setState)
+  })
+  expect(result.current.connectedCode).toBe('')
+  expect(firestoreMock.runTransaction).not.toHaveBeenCalled()
+  unmount()
+})
+
 test('compacts old sync metadata without changing timestamps or dropping todo data', async () => {
   const value = normalizeTodoSync({ boards: [{ id: 'b', name: '看板', columns: [{ id: 'todo', label: '待办' }], tasks: [{ id: 'a', title: '保留的待办', notes: '长备注'.repeat(1000), status: 'todo', due: '' }] }], activeBoardId: 'b' })
   localStorage.setItem('project-suite-sync-code-v1', 'COMPACTMETA12345')

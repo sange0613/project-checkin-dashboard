@@ -40,10 +40,10 @@ const repository = createLocalCheckinRepository(window.localStorage)
 const desktopLocalOnly = import.meta.env.VITE_DESKTOP_LOCAL_ONLY === 'true'
 
 const integratedTools = [
-  { id: 'daily', label: '饮', name: '每日卡路里', url: 'https://sange0613.github.io/daily-calorie-tracker/' },
+  { id: 'daily', label: '饮', name: '每日卡路里', url: 'https://sange0613.github.io/daily-calorie-tracker/?suite=1' },
   { id: 'wuwu', label: '物', name: '物品日均成本', url: 'https://sange0613.github.io/wuwu/' },
   { id: 'todo', label: '待', name: '待办看板', url: 'https://sange0613.github.io/todolist/?suite=1' },
-  { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/' },
+  { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/?suite=1' },
   { id: 'flowline', label: '程', name: '项目流程管理', url: 'https://sange0613.github.io/flowline-dashboard/' },
 ] as const
 
@@ -70,8 +70,16 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
     activeTabRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [activeToolId])
   useEffect(() => {
+    function notebookReady(event: MessageEvent) {
+      const notebook = thoughtsFrameRef.current?.contentWindow
+      if (notebook && event.source === notebook && event.origin === 'https://sange0613.github.io' && event.data?.type === 'notebook-sync-ready') {
+        notebook.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, event.origin)
+      }
+    }
+    window.addEventListener('message', notebookReady)
     thoughtsFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
     flowlineFrameRef.current?.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
+    return () => window.removeEventListener('message', notebookReady)
   }, [syncCode])
   useEffect(() => {
     if (activeToolId !== 'thoughts') {
