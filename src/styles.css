@@ -350,12 +350,14 @@ html:has(.thoughts-expanded) { overflow: hidden; }
 .stage-gantt-scroll { overflow: auto; max-height: 65vh; overscroll-behavior-inline: contain; }
 .stage-gantt .stage-gantt-dates { position: sticky; top: 0; z-index: 6; background: white; }
 [data-theme="dark"] .stage-gantt .stage-gantt-dates { background: #222220; }
-.gantt-period b { margin-left: 3px; padding: 1px 4px; border-radius: 4px; font-weight: 500; }
-.gantt-period b[data-rank="0"] { color: #ac3631; background: #ffebe9; }
-.gantt-period b[data-rank="1"] { color: #945000; background: #fff1da; }
+.gantt-period b { margin-left: 3px; padding: 1px 5px; border-radius: 5px; font-weight: 650; }
+.gantt-period b:is([data-rank="2"],[data-rank="3"]) { color: #236345; background: #dff3e6; }
+.gantt-period b[data-rank="1"] { color: #8c4600; background: #ffe7bf; }
+.gantt-period b:is([data-rank="0"],[data-today]) { color: #a92a26; background: #ffe0dc; }
 .gantt-period b[data-rank="5"] { color: #2668b0; background: #e6f2ff; }
-[data-theme="dark"] .gantt-period b[data-rank="0"] { color: #ffaca5; background: #502d2c; }
-[data-theme="dark"] .gantt-period b[data-rank="1"] { color: #ffc78a; background: #493523; }
+[data-theme="dark"] .gantt-period b:is([data-rank="2"],[data-rank="3"]) { color: #99dfb5; background: #233f31; }
+[data-theme="dark"] .gantt-period b[data-rank="1"] { color: #ffd092; background: #553915; }
+[data-theme="dark"] .gantt-period b:is([data-rank="0"],[data-today]) { color: #ffb6ae; background: #602e2c; }
 [data-theme="dark"] .gantt-period b[data-rank="5"] { color: #99caff; background: #243c54; }
 .stage-gantt { position: relative; min-width: 100%; }
 .stage-gantt-dates { height: 34px; display: flex; border-bottom: 1px solid #eeeeea; color: #9b9b95; font: 600 8px var(--font-ui); font-variant-numeric: tabular-nums; }

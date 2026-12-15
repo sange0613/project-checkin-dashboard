@@ -17,7 +17,7 @@
 .launch-card strong { font-size: 13px; }
 .launch-card small { font-size: 11px; opacity: .75; }
 .launch-icon { display: grid; place-items: center; width: 36px; height: 36px; background: var(--theme-surface); border-radius: 9px; font-size: 18px; }
-.launch-favorites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+.launch-favorites { display:grid; grid-template-columns:repeat(var(--card-count), minmax(0, 1fr)); gap:4px; }
 .launch-favorites > div { min-width: 0; display: grid; }
 .launch-favorites .launch-card { min-height: 66px; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 10px; row-gap: 3px; }
 .launch-favorites .launch-icon { grid-row: span 2; }
@@ -25,7 +25,6 @@
 .top-actions[data-compact] .nav-strip { flex:1 1 auto }
 .top-actions[data-compact] .nav-strip .icon-button { flex:0 0 36px }
 .launch-board { padding-block: 8px 10px; }
-.launch-favorites { gap: 4px; margin-bottom: 0; }
 .launch-card { min-height: 88px; padding: 8px; gap: 3px; }
 .launch-favorites .launch-card { box-sizing: border-box; height: 64px; min-height: 64px; padding: 6px 8px; column-gap: 7px; line-height: 1.25; }
 .launch-icon { width: 30px; height: 30px; font-size: 16px; }
@@ -68,7 +67,10 @@
 .nav-line button[aria-checked=true] { background:#4085db }
 .nav-line button[aria-checked=true]::before { transform:translateX(14px) }
 .slot-hint,.slot-picker p { font-size:12px; color:inherit; margin:12px 0 6px }
-.home-slots,.slot-picker > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+.home-count { display:flex; padding:3px; gap:3px; background:#8882; border-radius:9px; margin-bottom:7px }
+.home-count button { flex:1; border:0; background:none; color:inherit; font:inherit; font-size:13px; border-radius:7px; min-height:32px; cursor:pointer }
+.home-count button[aria-pressed=true] { background:var(--theme-surface); box-shadow:0 1px 3px #0002; font-weight:600 }
+.home-slots,.slot-picker > div { display:grid; grid-template-columns:repeat(var(--card-count, 4),minmax(0,1fr)); gap:5px }
 .home-slots button,.slot-picker button { font:inherit; font-size:12px; cursor:pointer; color:inherit; background:transparent; border:1px solid #8884; border-radius:8px; min-width:0; padding:7px }
 .home-slots button { display:grid; gap:4px; background:#8881 }
 .home-slots button[aria-pressed=true],.slot-picker button:hover { border-color:currentColor }
@@ -79,8 +81,16 @@
 .slot-picker small { margin-left:auto; white-space:nowrap; opacity:.7 }
 .slot-picker p { display:flex; align-items:center; justify-content:space-between }
 .launch-settings { margin-top: 7px; }
+@media (min-width: 541px) and (max-width: 960px) {
+  .launch-favorites:not([data-count="4"]) .launch-card { grid-template-columns: minmax(0,1fr); justify-items:center; height:74px }
+  .launch-favorites:not([data-count="4"]) .launch-icon { grid-row:auto; width:24px; height:24px; font-size:14px }
+  .launch-favorites:not([data-count="4"]) strong { font-size:13px }
+}
 @media (max-width: 540px) {
   .launch-favorites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .launch-favorites[data-count="5"] > div:last-child { grid-column:1 / -1 }
+  .home-slots { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .home-slots:has(> :last-child:nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)) }
   .launch-favorites .launch-card { padding: 5px; column-gap: 5px; }
   .launch-favorites .launch-icon { width: 26px; height: 26px; font-size: 14px; }
   .launch-favorites .launch-card strong { font-size: 12px; }

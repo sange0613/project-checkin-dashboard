@@ -13,8 +13,8 @@ const tools = [
 
 type ToolId = typeof tools[number][0]
 type Card = { id: string; icon: string; name: string; detail: string; href?: string; tool?: ToolId }
-type Config = { hidden: string[]; custom: (Card & { href: string })[]; favorites?: string[] }
-const favoriteSlots = 4
+type Config = { hidden: string[]; custom: (Card & { href: string })[]; favorites?: string[]; count?: number }
+const counts = [4, 5, 6]
 function webUrl(value: string) {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' }
 }
@@ -24,7 +24,8 @@ function readConfig(raw: unknown): Config {
     const value = JSON.parse(typeof raw === 'string' ? raw : '{}')
     return {
       hidden: Array.isArray(value.hidden) ? value.hidden.filter((id: unknown) => typeof id === 'string') : [],
-      favorites: Array.isArray(value.favorites) ? value.favorites.filter((id: unknown) => typeof id === 'string').slice(0, favoriteSlots) : undefined,
+      count: counts.includes(value.count) ? value.count : 4,
+      favorites: Array.isArray(value.favorites) ? value.favorites.filter((id: unknown) => typeof id === 'string').slice(0, 6) : undefined,
       custom: Array.isArray(value.custom) ? value.custom.filter((card: Card) => card && typeof card.href === 'string' && webUrl(card.href) && typeof card.id === 'string' && typeof card.name === 'string' && typeof card.icon === 'string' && typeof card.detail === 'string') : [],
     }
   } catch { return { hidden: [], custom: [] } }
@@ -59,9 +60,16 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
   const visible = cards.filter(card => !settings.hidden.includes(card.id))
   // Fill retired slots without moving the other saved cards.
   const saved = settings.favorites ?? []
+  const favoriteSlots = settings.count ?? 4
   const available = [...new Set([...visible, ...cards])].filter(card => !saved.includes(card.id))
-  const favorites = Array.from({ length: favoriteSlots }, (_, index) =>
+  const allSlots = Array.from({ length: 6 }, (_, index) =>
     cards.find(card => card.id === saved[index] && saved.indexOf(card.id) === index) ?? available.shift()!)
+  const favorites = allSlots.slice(0, favoriteSlots)
+  const columns = { '--card-count': favoriteSlots } as React.CSSProperties
+  function withSlots(ids: string[]) {
+    const extra = saved.slice(ids.length).filter(id => !ids.includes(id))
+    return { ...settings, favorites: [...ids, ...extra] }
+  }
   function freeze() {
     if (!settings.favorites || settings.favorites.length < favoriteSlots) {
       save({ ...settings, favorites: favorites.map(card => card.id) })
@@ -79,7 +87,7 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
       if (current >= 0) ids[current] = ids[index]
       ids[index] = id
     }
-    save({ ...settings, favorites: ids })
+    save(withSlots(ids))
     setSlot(null)
   }
   function renderCard(card: Card) {
@@ -95,7 +103,7 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
       : <button className="launch-card" {...expanded} type="button" onClick={toggle}>{content}</button>
   }
   if (management) return <details className="category-manager launch-settings">
-    <summary className="section-toggle">管理常用入口 <span>4 张卡片 <ChevronDown size={13} aria-hidden="true" /></span></summary>
+    <summary className="section-toggle">管理常用入口 <span>{favoriteSlots} 张卡片 <ChevronDown size={13} aria-hidden="true" /></span></summary>
     <div role="group" aria-label="常用入口管理">
     {onAddShortcut && <form className="launch-quick-add" aria-label="添加网址到导航" onSubmit={event => {
       event.preventDefault()
@@ -112,12 +120,12 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
       const pinned = fields.has('pinned')
       const shortcut = { label: name, short: String(fields.get('short') ?? '').trim() || Array.from(name)[0], href, pinned }
       if (addHome) {
-        if (destination === null) { setQuickMessage('请点选下方要替换的卡片'); return }
+        if (destination === null || destination >= favoriteSlots) { setQuickMessage('请点选下方要替换的卡片'); return }
         const ids = favorites.map(card => card.id)
         const existing = ids.indexOf(href)
         if (existing >= 0) ids[existing] = ids[destination]
         ids[destination] = href
-        onAddShortcut(shortcut, JSON.stringify({ ...settings, favorites: ids }))
+        onAddShortcut(shortcut, JSON.stringify(withSlots(ids)))
         setQuickMessage(`已添加到${pinned ? '右上角和' : ''}首页第 ${destination + 1} 张卡片`)
       } else {
         onAddShortcut(shortcut)
@@ -143,7 +151,17 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
     </form>}
     {quickMessage && <p className="launch-quick-message" role="status">{quickMessage}</p>}
     <p className="slot-hint">{addHome ? destination === null ? '请选择要替换的卡片' : `将替换第 ${destination + 1} 张卡片，原入口仍保留` : '首页大卡片 · 点击位置更换'}</p>
-    <div className="home-slots">
+    <div className="home-count" role="group" aria-label="首页卡片数量">
+      {counts.map(count => <button key={count} type="button" aria-pressed={count === favoriteSlots}
+        onClick={() => {
+          if (count === favoriteSlots) return
+          setSlot(null)
+          setDestination(null)
+          setQuickMessage('')
+          save({ ...settings, count, favorites: allSlots.map(card => card.id) })
+        }}>{count} 张</button>)}
+    </div>
+    <div className="home-slots" style={columns}>
       {favorites.map((card, index) => <button key={index} type="button"
         aria-label={`卡片 ${index + 1}：${card.name}`} aria-pressed={(addHome ? destination : slot) === index}
         onClick={() => {
@@ -168,7 +186,7 @@ export function LaunchBoard({ links, order, config, onChange, renderTool, onAddS
   const active = favorites.find(card => card.id === openId)
   const close = () => setOpenId('')
   return <section className="launch-board" aria-label="常用入口卡片">
-    <div className="launch-favorites" role="group" aria-label="常用卡片栏">
+    <div className="launch-favorites" role="group" aria-label="常用卡片栏" data-count={favoriteSlots} style={columns}>
       {favorites.map(card => <div key={card.id}>{renderCard(card)}</div>)}
     </div>
     {active && <section id="home-tool-panel" key={active.id} aria-label={active.name + '面板'}>

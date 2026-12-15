@@ -176,7 +176,7 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
                     right: Math.max(0, labelWidth + chartWidth - taskLeft - Math.max(taskWidth, 218)),
                   }}>
                     <span className="gantt-period" style={{ left: labelWidth + 2 }}>
-                      {ganttPeriod(project.taskStart, project.taskEnd)} <b data-rank={due.rank}>{due.text}</b>
+                      {ganttPeriod(project.taskStart, project.taskEnd)} <b data-rank={due.rank} data-today={project.taskEnd === today && !project.taskCompleted || undefined}>{due.text}</b>
                     </span>
                   </div>
                 )}

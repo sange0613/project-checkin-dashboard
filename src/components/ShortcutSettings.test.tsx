@@ -95,6 +95,29 @@ test('assigns an existing URL to both areas, swaps slots and fills a vacated car
   expect(document.querySelector('.nav-strip [aria-label="Learn Buffett"]')).toBeNull()
 })
 
+test('keeps the sixth home slot when reducing the count and reloading', async () => {
+  const user = userEvent.setup()
+  const open = async () => {
+    await user.click(screen.getByRole('button', { name: '设置与同步' }))
+    await user.click(screen.getByText('管理常用入口', { selector: 'summary' }))
+  }
+  const { unmount } = render(<App />)
+  await open()
+  const cards = screen.getByRole('group', { name: '常用卡片栏' })
+  for (const count of [5, 6]) {
+    await user.click(screen.getByRole('button', { name: count + ' 张' }))
+    expect(cards.children).toHaveLength(count)
+  }
+  await user.selectOptions(screen.getByLabelText('首页卡片 Learn Buffett'), '第 6 张')
+  await user.click(screen.getByRole('button', { name: '4 张' }))
+  expect(cards.children).toHaveLength(4)
+  unmount()
+  render(<App />)
+  await open()
+  await user.click(screen.getByRole('button', { name: '6 张' }))
+  expect(screen.getByRole('group', { name: '常用卡片栏' }).children[5]).toHaveTextContent('Learn Buffett')
+})
+
 test('keeps unlisted new links and permits GitHub to move to the front', () => {
   const entries = shortcutEntries(defaultShortcuts)
   const sorted = sortShortcuts(entries, ['github', defaultShortcuts[0].href, 'daily'])
