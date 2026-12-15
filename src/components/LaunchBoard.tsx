@@ -35,7 +35,10 @@ function readConfig(raw: unknown): Config {
 export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShortcut, navigation, management = false }: {
   links: Shortcut[]; order: string[]; config: unknown; onChange?: (value: string) => void; onOpen?: (tool: ToolId) => void
   onAddShortcut?: (shortcut: Shortcut, board?: string) => void
-  navigation?: (freeze: () => void) => React.ReactNode
+  navigation?: (freeze: () => void, placement: {
+    homeIds: string[]
+    setHomeSlot: (id: string, index: number) => void
+  }) => React.ReactNode
   management?: boolean
 }) {
   const [quickMessage, setQuickMessage] = useState('')
@@ -49,7 +52,7 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
     ...tools.map(([id, icon, name, detail]) => ({ id, icon, name, detail, tool: id })),
     { id: 'vocabulary', icon: '词', name: '英语词汇学习', detail: '学习和复习单词', href: 'https://sange1022.github.io/english-vocabulary-study/' },
     ...(!hasCover ? [{ id: coverUrl, icon: '封', name: '封面设计', detail: '设计与排版封面', href: coverUrl }] : []),
-    ...links.filter(link => !link.hidden).map(link => ({ id: link.href, icon: link.short, name: link.menuName ?? link.label, detail: new URL(link.href).hostname, href: link.href })),
+    ...links.filter(link => !link.hidden || settings.favorites?.includes(link.href)).map(link => ({ id: link.href, icon: link.short, name: link.menuName ?? link.label, detail: new URL(link.href).hostname, href: link.href })),
     { id: 'github', icon: 'GH', name: 'GitHub', detail: '查看个人主页与仓库', href: 'https://github.com/sange0613' },
   ], order).concat(settings.custom)
   const save = (next: Config) => onChange?.(JSON.stringify(next))
@@ -61,11 +64,19 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
       save({ ...settings, favorites: favorites.map(card => card.id) })
     }
   }
-  function choose(id: string) {
-    if (slot === null) return
-    const previous = favorites[slot].id
-    save({ ...settings, favorites: favorites.map((card, index) =>
-      index === slot ? id : card.id === id ? previous : card.id) })
+  const homeIds = favorites.map(card => card.id)
+  function setHomeSlot(id: string, index: number) {
+    const ids = [...homeIds]
+    const current = ids.indexOf(id)
+    if (index === -1) {
+      const replacement = [...visible, ...cards].find(card => !ids.includes(card.id))
+      if (current < 0 || !replacement) return
+      ids[current] = replacement.id
+    } else {
+      if (current >= 0) ids[current] = ids[index]
+      ids[index] = id
+    }
+    save({ ...settings, favorites: ids })
     setSlot(null)
   }
   function renderCard(card: Card) {
@@ -132,11 +143,11 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
         <b>{card.icon}</b><span>{card.name}</span>
       </button>)}
     </div>
-    {slot === null ? navigation?.(freeze) : <div className="slot-picker">
+    {slot === null ? navigation?.(freeze, { homeIds, setHomeSlot }) : <div className="slot-picker">
       <p>选择第 {slot + 1} 张卡片，已在首页的入口将互换位置。<button type="button" onClick={() => setSlot(null)}>取消</button></p>
       <div>{cards.map(card => {
         const position = favorites.findIndex(item => item.id === card.id)
-        return <button key={card.id} type="button" title={card.href ?? card.detail} onClick={() => choose(card.id)}>
+        return <button key={card.id} type="button" title={card.href ?? card.detail} onClick={() => setHomeSlot(card.id, slot)}>
           <b>{card.icon}</b><span>{card.name}</span>{position >= 0 && <small>第 {position + 1} 位</small>}
         </button>
       })}</div>

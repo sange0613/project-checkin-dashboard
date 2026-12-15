@@ -14,7 +14,9 @@ export function readShortcuts(config?: string[]): Shortcut[] {
   })
 }
 
-export function ShortcutSettings({ links, onChange, order, onOrderChange, hiddenTools, onHiddenChange }: {
+export function ShortcutSettings({ links, onChange, order, onOrderChange, hiddenTools, onHiddenChange, homeIds, setHomeSlot }: {
+  homeIds: string[]
+  setHomeSlot: (id: string, index: number) => void
   links: Shortcut[]
   onChange: (links: Shortcut[]) => void
   order: string[]
@@ -42,7 +44,8 @@ export function ShortcutSettings({ links, onChange, order, onOrderChange, hidden
     onChange(links.map(item => item === link ? { ...item, ...changes } : item))
 
   return <div className="nav-manager">
-    <p>右上角 · {shown.length}　拖动或用箭头排序，关闭后仍可在「更多工具」打开。</p>
+    <p>卡片位置和右上角开关可同时启用。取消卡片后自动补位。</p>
+    <div className="nav-columns"><span>入口 · 拖动排序</span><span>首页卡片</span><span>右上角</span></div>
     <ol aria-label="管理右上角入口">
       {[...shown, ...entries.filter(item => !item.visible)].map(({ id, label, visible, link }, index) => {
         const name = link?.menuName ?? link?.label ?? label.split(' · ').at(-1)
@@ -67,6 +70,11 @@ export function ShortcutSettings({ links, onChange, order, onOrderChange, hidden
               <button aria-label={'前移 ' + label} disabled={!index} onClick={() => move(index, index - 1)}>↑</button>
               <button aria-label={'后移 ' + label} disabled={index === shown.length - 1} onClick={() => move(index, index + 1)}>↓</button>
             </>}
+            <select aria-label={'首页卡片 ' + name} value={homeIds.indexOf(id)}
+              onChange={event => setHomeSlot(id, Number(event.target.value))}>
+              <option value={-1}>不显示</option>
+              {homeIds.map((_, i) => <option key={i} value={i}>第 {i + 1} 张</option>)}
+            </select>
             <button role="switch" aria-label={'右上角显示 ' + name} aria-checked={visible}
               onClick={() => link ? patch(link, { hidden: false, pinned: !visible })
                 : onHiddenChange(visible ? [...hiddenTools, id] : hiddenTools.filter(item => item !== id))} />

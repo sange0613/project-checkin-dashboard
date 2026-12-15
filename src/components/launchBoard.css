@@ -38,6 +38,14 @@
 .nav-manager p { font-size:12px; opacity:.72 }
 .nav-manager ol { margin:0; padding:0; list-style:none; max-height:42vh; overflow:auto; overscroll-behavior:contain }
 .nav-manager li { border-bottom:1px solid #8883 }
+.nav-columns { display:grid; grid-template-columns:1fr 74px 42px; gap:5px; align-items:center; font-size:12px; text-align:center; opacity:.75 }
+.nav-columns span:first-child { text-align:left }
+.nav-line select { width:74px; min-width:0; flex:none; padding:4px; font:inherit; min-height:32px }
+.nav-line select:has(option:checked:not([value="-1"])) { border-color:#4085db; background:#4085db15 }
+@media(max-width:480px) {
+  .nav-line { gap:2px }
+  .nav-line button:not(.nav-name,[role=switch]) { min-width:22px; padding:0 }
+}
 .nav-line { display:flex; align-items:center; gap:5px; min-height:41px }
 .nav-line input,.nav-line strong { width:30px; line-height:28px; text-align:center; border:0; background:#8881; color:inherit; border-radius:7px; font:inherit; padding:6px 0 }
 .nav-line button,.nav-manager form button { cursor:pointer; color:inherit; background:none; border:none; font:inherit; min-height:34px; min-width:30px }

@@ -547,7 +547,7 @@ export default function App() {
           onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
         <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
           config={state.preferences?.launchBoard} onChange={value => setPreference('launchBoard', value)}
-          navigation={freeze => <ShortcutSettings hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => { freeze(); update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } })) }} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
+          navigation={(freeze, placement) => <ShortcutSettings {...placement} hiddenTools={hiddenTools} onHiddenChange={ids => setPreference("hiddenTools", ids)} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder} onOrderChange={order => { freeze(); update(current => ({ ...current, preferences: { ...current.preferences, shortcutOrder: order } })) }} onChange={(links) => update((current) => ({ ...current, shortcutConfig: links.map((link) => JSON.stringify(link)) }))} />}
           onAddShortcut={(shortcut, board) => update(current => {
             const links = readShortcuts(current.shortcutConfig)
             return {
