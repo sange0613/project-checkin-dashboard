@@ -325,7 +325,7 @@ test('preserves cloud data belonging to a newer app version', async () => {
   unmount()
 })
 
-test('synchronizes local and remote layout templates using the existing suite document', async () => {
+test('keeps local and remote layout templates separate using the existing suite document', async () => {
   localStorage.setItem('project-suite-sync-code-v1', 'LAYOUTSYNCQA12')
   localStorage.setItem('zijian-layout-library-sync-v1', JSON.stringify({ version: 1, entries: [{ id: 'local', record: { id: 'local' }, updatedAt: 10, updatedBy: 'a' }] }))
   const writes: unknown[] = []
@@ -338,12 +338,13 @@ test('synchronizes local and remote layout templates using the existing suite do
     return useSuiteSync(state, setState)
   })
   await waitFor(() => expect(result.current.status).toBe('synced'))
-  expect(JSON.parse(localStorage.getItem('zijian-layout-library-sync-v1')!).entries.map((entry: { id: string }) => entry.id).sort()).toEqual(['local', 'remote'])
+  expect(JSON.parse(localStorage.getItem('zijian-layout-library-sync-v1')!).entries.map((entry: { id: string }) => entry.id).sort()).toEqual(['local'])
+  expect(writes[0]).toMatchObject({ suite: { apps: { text: { value: { entries: [{ id: 'remote' }] } } } } })
   expect(writes).toHaveLength(1)
   unmount()
 })
 
-test('uploads existing time history and receives other dates with the original suite code', async () => {
+test('leaves local and remote time history untouched with the original suite code', async () => {
   const block = { id: 'local', start: 0, end: 60, category: 'work', title: '' }
   const remote = { id: 'remote', start: 0, end: 120, category: 'rest', title: '' }
   const writes: { suite: { apps: { time?: { value: TimeJournal } } } }[] = []
@@ -361,9 +362,9 @@ test('uploads existing time history and receives other dates with the original s
     return useSuiteSync(state, setState)
   })
   await waitFor(() => expect(result.current.status).toBe('synced'))
-  expect(writes[0].suite.apps.time?.value.days['2026-10-13']).toEqual([block])
+  expect(writes[0].suite.apps.time?.value.days['2026-10-13']).toBeUndefined()
   expect(writes[0].suite.apps.time?.value.days['2026-10-14']).toEqual([remote])
-  expect(JSON.parse(localStorage.getItem('time-noticed.v1') || '{}').days['2026-10-14']).toEqual([remote])
+  expect(JSON.parse(localStorage.getItem('time-noticed.v1') || '{}')).toEqual({ '2026-10-13': [block] })
   unmount()
 })
 
@@ -391,7 +392,7 @@ test('does not overwrite an iframe time edit while the initial connection is in 
     window.dispatchEvent(new StorageEvent('storage', { key: 'time-noticed.v1', newValue: JSON.stringify(edited), storageArea: localStorage }))
   })
   release()
-  await waitFor(() => expect(result.current.status).toBe('syncing'))
+  await waitFor(() => expect(result.current.status).toBe('synced'))
   expect(JSON.parse(localStorage.getItem('time-noticed.v1') || '{}')).toEqual(edited)
   unmount()
 })

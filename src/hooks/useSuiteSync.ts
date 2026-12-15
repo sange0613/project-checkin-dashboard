@@ -27,6 +27,13 @@ import {
   type SuiteSyncState,
 } from '../sync/suiteSyncModel'
 
+// Archived apps stay untouched in the original cloud document via preserveSuiteApps.
+const activeIds = SUITE_APP_IDS.filter(id => id !== 'time' && id !== 'text')
+const activeTools = activeIds.filter(id => id !== 'dashboard')
+function activeSuite(raw: unknown) {
+  return normalizeSuiteState(raw, activeIds)
+}
+
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyDbLCcDs-Gk6ev2zSUT4cdYAgvpqUzSUEY',
   authDomain: 'daily-calorie-tracker-3ec47.firebaseapp.com',
@@ -191,10 +198,10 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
   useLayoutEffect(() => { stateRef.current = state }, [state])
 
   const applySuite = useCallback((suiteValue: unknown) => {
-    const suite = normalizeSuiteState(suiteValue)
+    const suite = activeSuite(suiteValue)
     let toolsChanged = false
 
-    for (const id of SUITE_APP_IDS) {
+    for (const id of activeIds) {
       const payload = suite.apps[id]
       if (!payload) continue
 
@@ -244,13 +251,13 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
     dashboardSyncRef.current = dashboardSync
     saveDashboardSync(dashboardSync)
     const values: Partial<Record<SuiteAppId, unknown>> = { dashboard: dashboardSync }
-    for (const id of Object.keys(TOOL_STORAGE_KEYS) as Exclude<SuiteAppId, 'dashboard'>[]) {
+    for (const id of activeTools) {
       const value = readToolValue(id)
       if (value !== undefined) values[id] = value
     }
 
     const apps: SuiteSyncState['apps'] = {}
-    for (const id of SUITE_APP_IDS) {
+    for (const id of activeIds) {
       const value = values[id]
       if (value === undefined) continue
       const valueFingerprint = metaFingerprint(value)
@@ -290,7 +297,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         const merged = await runTransaction(session.document.firestore, async (transaction) => {
           const snapshot = await transaction.get(session.document)
           const rawSuite = snapshot.exists() ? snapshot.data().suite : undefined
-          const remote = normalizeSuiteState(rawSuite)
+          const remote = activeSuite(rawSuite)
           const localDashboard = local.apps.dashboard
           const remoteDashboard = remote.apps.dashboard
           if (localDashboard && remoteDashboard) {
@@ -418,7 +425,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
           const snapshot = await transaction.get(session.document)
           const legacyDailySnapshot = await transaction.get(legacyDailyDocument)
           const rawSuite = snapshot.exists() ? snapshot.data().suite : undefined
-          let remote = normalizeSuiteState(rawSuite)
+          let remote = activeSuite(rawSuite)
           const legacyDailyData = legacyDailySnapshot.exists() ? legacyDailySnapshot.data().data : undefined
           if (!remote.apps.daily && readToolValue('daily') === undefined && legacyDailyData) {
             remote = mergeSuiteStates(remote, {
@@ -470,7 +477,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
               schedulePush()
               return
             }
-            const remote = normalizeSuiteState(snapshot.data().suite)
+            const remote = activeSuite(snapshot.data().suite)
             const local = collectLocalSuite()
             const next = mergeSuiteStates(remote, local)
             applySuite(next)
@@ -506,7 +513,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
 
   useEffect(() => {
     const storageToApp = Object.fromEntries(
-      Object.entries(TOOL_STORAGE_KEYS).map(([id, key]) => [key, id]),
+      activeTools.map(id => [TOOL_STORAGE_KEYS[id], id]),
     ) as Record<string, Exclude<SuiteAppId, 'dashboard'>>
     const onStorage = (event: StorageEvent) => {
       const id = event.key ? storageToApp[event.key] : undefined
@@ -615,7 +622,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         if (disposed || session.disposed || sessionRef.current !== session) return
         if (localRevisionRef.current !== acceptedRevisionRef.current || session.uploading) { schedulePush(); return }
         if (!snapshot.exists()) { schedulePush(); return }
-        const remote = normalizeSuiteState(snapshot.data().suite)
+        const remote = activeSuite(snapshot.data().suite)
         const next = mergeSuiteStates(remote, collectLocalSuite())
         applySuite(next)
         if (!suiteStatesEqual(next, remote)) schedulePush()

@@ -6,9 +6,7 @@ import './launchBoard.css'
 const tools = [
   ['daily', '饮', '每日卡路里', '记录饮食与热量'],
   ['wuwu', '物', '物品日均成本', '查看购买和使用成本'],
-  ['time', '时', '时间记录', '记录每天的时间分配'],
   ['todo', '待', '待办看板', '整理待办与进度'],
-  ['text', '字', '字间排版', '排版文字与管理模板'],
   ['thoughts', '思', '思路与目标', '整理思路和目标'],
   ['flowline', '程', '项目流程管理', '管理项目阶段、待办和进度'],
 ] as const
@@ -57,8 +55,11 @@ export function LaunchBoard({ links, order, config, onChange, onOpen, onAddShort
   ], order).concat(settings.custom)
   const save = (next: Config) => onChange?.(JSON.stringify(next))
   const visible = cards.filter(card => !settings.hidden.includes(card.id))
-  const favorites = [...new Set([...(settings.favorites ?? []), ...visible.map(card => card.id), ...cards.map(card => card.id)])]
-    .flatMap(id => cards.find(card => card.id === id) ?? []).slice(0, favoriteSlots)
+  // Fill retired slots without moving the other saved cards.
+  const saved = settings.favorites ?? []
+  const available = [...new Set([...visible, ...cards])].filter(card => !saved.includes(card.id))
+  const favorites = Array.from({ length: favoriteSlots }, (_, index) =>
+    cards.find(card => card.id === saved[index] && saved.indexOf(card.id) === index) ?? available.shift()!)
   function freeze() {
     if (!settings.favorites || settings.favorites.length < favoriteSlots) {
       save({ ...settings, favorites: favorites.map(card => card.id) })

@@ -42,8 +42,6 @@ const desktopLocalOnly = import.meta.env.VITE_DESKTOP_LOCAL_ONLY === 'true'
 const integratedTools = [
   { id: 'daily', label: '饮', name: '每日卡路里', url: 'https://sange0613.github.io/daily-calorie-tracker/' },
   { id: 'wuwu', label: '物', name: '物品日均成本', url: 'https://sange0613.github.io/wuwu/' },
-  { id: 'time', label: '时', name: '时间记录', url: `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}` },
-  { id: 'text', label: '字', name: '字间排版', url: 'https://sange0613.github.io/zijian-text-layout/records/?suite=1' },
   { id: 'todo', label: '待', name: '待办看板', url: 'https://sange0613.github.io/todolist/?suite=1' },
   { id: 'thoughts', label: '思', name: '思路与目标', url: 'https://sange0613.github.io/thoughts-and-goals/' },
   { id: 'flowline', label: '程', name: '项目流程管理', url: 'https://sange0613.github.io/flowline-dashboard/' },
@@ -55,26 +53,18 @@ type IntegratedToolWorkspaceProps = {
   activeToolId: IntegratedToolId
   loadedToolIds: IntegratedToolId[]
   dataRevision: number
-  syncMessage: string
   syncCode: string
   onSettings: () => void
   onSelect: (toolId: IntegratedToolId) => void
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncMessage, syncCode, onSettings, onSelect, onClose }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
   const flowlineFrameRef = useRef<HTMLIFrameElement>(null)
   const [thoughtsExpanded, setThoughtsExpanded] = useState(false)
-  const standaloneJournal = useMemo(() => {
-    try {
-      const payload = document.getElementById('standalone-time-journal')?.textContent
-      const value = payload ? JSON.parse(payload) : undefined
-      return typeof value === 'string' ? value : undefined
-    } catch { return undefined }
-  }, [])
   useEffect(() => {
     activeTabRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [activeToolId])
@@ -98,8 +88,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
   }, [activeToolId])
 
   return (
-    <section className={`integrated-workspace${activeToolId === 'time' ? ' time-workspace' : ''}${activeToolId === 'thoughts' && thoughtsExpanded ? ' thoughts-expanded' : ''}`} aria-label="综合工具">
-      {activeToolId === 'text' ? <p className="integrated-template-sync" role="status">模板库 · {syncMessage}</p> : null}
+    <section className={`integrated-workspace${activeToolId === 'thoughts' && thoughtsExpanded ? ' thoughts-expanded' : ''}`} aria-label="综合工具">
       <header className="integrated-toolbar">
         <nav className="integrated-tabs" aria-label="综合工具切换">
           {integratedTools.map((tool) => (
@@ -117,9 +106,9 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
         </nav>
         <div className="integrated-toolbar-actions">
           <button type="button" className="icon-button" aria-label="设置与同步" aria-haspopup="dialog" title="设置与同步" onClick={onSettings}><Settings size={17} aria-hidden="true" /></button>
-          {!(activeTool.id === 'time' && standaloneJournal) && <a className="icon-button" href={activeTool.url} target="_blank" rel="noopener noreferrer" aria-label={`在新标签页打开${activeTool.name}`} title="在新标签页打开">
+          <a className="icon-button" href={activeTool.url} target="_blank" rel="noopener noreferrer" aria-label={`在新标签页打开${activeTool.name}`} title="在新标签页打开">
             <ExternalLink size={16} />
-          </a>}
+          </a>
           <button type="button" className="icon-button" aria-label="关闭综合工具" title="返回项目进度" onClick={onClose}>
             <X size={17} />
           </button>
@@ -134,7 +123,6 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
               key={tool.id}
               className="integrated-frame"
               src={tool.id === 'flowline' ? tool.url + '?dashboard=1' : tool.url}
-              srcDoc={tool.id === 'time' ? standaloneJournal : undefined}
               ref={tool.id === 'thoughts' ? thoughtsFrameRef : tool.id === 'flowline' ? flowlineFrameRef : undefined}
               onLoad={tool.id === 'thoughts' || tool.id === 'flowline' ? (event) => {
                 if (tool.id === 'thoughts') setThoughtsExpanded(false)
@@ -674,7 +662,6 @@ export default function App() {
           activeToolId={activeToolId}
           loadedToolIds={loadedToolIds}
           dataRevision={suiteSync.toolDataRevision}
-          syncMessage={suiteSync.connectedCode ? syncSummary : '请连接原同步码，即可自动同步'}
           syncCode={suiteSync.connectedCode}
           onSettings={openSettings}
           onSelect={openIntegratedTool}

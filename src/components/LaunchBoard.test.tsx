@@ -4,6 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { LaunchBoard } from './LaunchBoard'
 import { ShortcutBar, type Shortcut } from './ShortcutBar'
 
+test('replaces retired tools without shifting other saved slots', () => {
+  render(<LaunchBoard links={[]} order={[]} config={JSON.stringify({ favorites: ['time', 'todo', 'text', 'thoughts'] })} />)
+  const slots = screen.getByRole('group', { name: '常用卡片栏' }).children
+  expect(slots).toHaveLength(4)
+  expect(slots[1]).toHaveTextContent('待办看板')
+  expect(slots[3]).toHaveTextContent('思路与目标')
+  expect(screen.queryAllByText(/时间记录|字间排版/)).toHaveLength(0)
+})
+
 test('adds a pasted domain to the navigation without asking for a name or icon', async () => {
   const added = vi.fn()
   function Page() {

@@ -74,10 +74,10 @@ function normalizePayload(id: SuiteAppId, value: unknown): VersionedPayload | un
   }
 }
 
-export function normalizeSuiteState(value: unknown): SuiteSyncState {
+export function normalizeSuiteState(value: unknown, ids: readonly SuiteAppId[] = SUITE_APP_IDS): SuiteSyncState {
   const source = isRecord(value) && isRecord(value.apps) ? value.apps : {}
   const apps: SuiteSyncState['apps'] = {}
-  for (const id of SUITE_APP_IDS) {
+  for (const id of ids) {
     const payload = normalizePayload(id, source[id])
     if (payload) apps[id] = payload
   }

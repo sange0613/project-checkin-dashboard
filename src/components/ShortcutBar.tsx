@@ -2,7 +2,7 @@ import { BookOpen, Github } from 'lucide-react'
 import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { MoreActions } from './MoreActions'
 
-type IntegratedToolId = 'daily' | 'wuwu' | 'time' | 'text' | 'todo' | 'thoughts'
+type IntegratedToolId = 'daily' | 'wuwu' | 'todo' | 'thoughts'
 
 export type Shortcut = { label: string; short: string; href: string; icon?: string; menuName?: string; hidden?: boolean; pinned?: boolean }
 export const defaultShortcuts: Shortcut[] = [
@@ -32,9 +32,8 @@ type Props = {
 export function shortcutEntries(links: Shortcut[]) {
   return [
     { id: 'daily', label: '饮 · 每日卡路里' }, { id: 'wuwu', label: '物 · 物品日均成本' },
-    { id: 'time', label: '时 · 时间记录' },
     { id: 'todo', label: '待 · 待办看板' },
-    { id: 'text', label: '字 · 字间排版' }, { id: 'thoughts', label: '思 · 思路与目标' }, { id: 'vocabulary', label: '词 · 英语词汇学习' },
+    { id: 'thoughts', label: '思 · 思路与目标' }, { id: 'vocabulary', label: '词 · 英语词汇学习' },
     ...links.map(link => ({ id: link.href, label: `${link.short} · ${link.label}` })), { id: 'github', label: 'GitHub' },
   ]
 }
@@ -63,8 +62,7 @@ export function sortShortcuts<T extends { id: string }>(entries: T[], order: str
 
 export function ShortcutBar({ onOpenIntegratedTool, links: secondaryLinks = defaultShortcuts, order = [], hiddenTools = [], compact = false, actions = [] }: Props) {
   const primary = [
-    ...(['daily', 'wuwu', 'time', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} title={['每日卡路里', '物品日均成本', '时间记录', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '物', '时', '待'][i]}</button> })),
-    { id: 'text', node: <button type="button" className="icon-button shortcut-character" aria-label="字间排版" title="字间排版 · 模板随同步码同步" onClick={() => onOpenIntegratedTool('text')}>字</button> },
+    ...(['daily', 'wuwu', 'todo'] as const).map((id, i) => ({ id, node: <button type="button" className="icon-button shortcut-character" aria-label={['每日卡路里', '物品日均成本', '待办看板'][i]} title={['每日卡路里', '物品日均成本', '待办看板'][i]} onClick={() => onOpenIntegratedTool(id)}>{['饮', '物', '待'][i]}</button> })),
     { id: 'thoughts', node: <button type="button" className="icon-button shortcut-character" aria-label="思路与目标" title="思路与目标" onClick={() => onOpenIntegratedTool('thoughts')}>思</button> },
     { id: 'vocabulary', node: <a className="icon-button shortcut-character vocabulary-shortcut" href="https://sange1022.github.io/english-vocabulary-study/" target="_blank" rel="noopener noreferrer" aria-label="词" title="英语词汇学习">词</a> },
     ...secondaryLinks.filter((link, index) => !link.hidden && (link.pinned ?? index < 4)).map(link => ({ id: link.href, node: <span className="desktop-shortcuts"><a className="icon-button shortcut-character" href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}>{link.icon === 'book' ? <BookOpen size={17} /> : link.short}</a></span> })),

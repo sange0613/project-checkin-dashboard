@@ -52,9 +52,9 @@ test('opens the phone check-in board first and shares check-ins with the full da
     expect(screen.getByRole('button', { name: '搜索项目' })).toBeVisible()
     expect(screen.queryByRole('button', { name: '设置与同步' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
-    expect(screen.getByRole('button', { name: '时间记录' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '设置与同步' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: '时间记录' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '设置与同步' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^散步$/ })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: '分类筛选：全部' }))
     expect(screen.queryByRole('button', { name: /^晨读$/ })).not.toBeInTheDocument()
@@ -349,8 +349,8 @@ test('places the synced tools first with daily at the front', () => {
   render(<App />)
   const actions = document.querySelector('.top-actions .nav-strip')
   expect(actions).not.toBeNull()
-  expect(Array.from(actions?.children ?? []).slice(0, 6).map((item) => item.getAttribute('aria-label')))
-    .toEqual(['每日卡路里', '物品日均成本', '时间记录', '待办看板', '字间排版', '思路与目标'])
+  expect(Array.from(actions?.children ?? []).slice(0, 4).map((item) => item.getAttribute('aria-label')))
+    .toEqual(['每日卡路里', '物品日均成本', '待办看板', '思路与目标'])
 })
 
 test.each([
@@ -396,26 +396,10 @@ test('opens and switches the integrated daily and item cost tools', async () => 
   expect(screen.getByRole('region', { name: '打卡活动' })).toBeVisible()
 })
 
-test('opens the local time journal inside the dashboard and returns to projects', async () => {
-  const user = userEvent.setup()
+test('keeps retired tools out of the dashboard and overflow menu', async () => {
   render(<App />)
-  await user.click(screen.getByRole('button', { name: '时间记录' }))
-  const tools = screen.getByRole('region', { name: '综合工具' })
-  const frame = within(tools).getByTitle('时间记录')
-  expect(import.meta.env.VITE_JOURNAL_VERSION).toBeTruthy()
-  expect(frame).toHaveAttribute('src', `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}`)
-  expect(within(tools).getByRole('link', { name: '在新标签页打开时间记录' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}`)
-  await user.click(within(tools).getByRole('button', { name: '关闭综合工具' }))
-  expect(screen.getByRole('region', { name: '打卡活动' })).toBeVisible()
-  await user.click(screen.getByRole('button', { name: '时间记录' }))
-  expect(within(screen.getByRole('region', { name: '综合工具' })).getByTitle('时间记录')).toHaveAttribute('src', `${import.meta.env.BASE_URL}time-journal/index.html?v=${import.meta.env.VITE_JOURNAL_VERSION}`)
-})
-
-test('opens the layout tool inside the integrated workspace for suite synchronization', async () => {
-  const user = userEvent.setup()
-  render(<App />)
-  await user.click(screen.getByRole('button', { name: '字间排版' }))
-  expect(within(screen.getByRole('region', { name: '综合工具' })).getByTitle('字间排版')).toHaveAttribute('src', 'https://sange0613.github.io/zijian-text-layout/records/?suite=1')
+  await userEvent.click(screen.getByRole('button', { name: '更多工具' }))
+  expect(screen.queryAllByText(/时间记录|字间排版/)).toHaveLength(0)
 })
 
 test('opens the shared sync settings from the todo toolbar', async () => {
@@ -427,21 +411,6 @@ test('opens the shared sync settings from the todo toolbar', async () => {
   await userEvent.click(settings.getByRole('button', { name: '展开同步设置' }))
   expect(settings.getByRole('textbox', { name: '同步码' })).toBeVisible()
   expect(settings.getByRole('button', { name: '连接' })).toBeVisible()
-})
-
-test('opens the packaged time journal from the standalone document without separate files', async () => {
-  const payload = document.createElement('script')
-  payload.id = 'standalone-time-journal'
-  payload.type = 'application/json'
-  payload.textContent = JSON.stringify('<html><body>内置时间记录</body></html>')
-  document.body.append(payload)
-  try {
-    render(<App />)
-    await userEvent.click(screen.getByRole('button', { name: '时间记录' }))
-    const tools = screen.getByRole('region', { name: '综合工具' })
-    expect(within(tools).getByTitle('时间记录')).toHaveAttribute('srcdoc', '<html><body>内置时间记录</body></html>')
-    expect(within(tools).queryByRole('link', { name: '在新标签页打开时间记录' })).not.toBeInTheDocument()
-  } finally { payload.remove() }
 })
 
 test('does not show the removed xhs trend radar shortcut', () => {
@@ -542,7 +511,7 @@ test('keeps sync settings collapsed until requested', async () => {
   expect(sync.nextElementSibling).toHaveClass('category-manager')
   expect(within(sync).queryByRole('textbox', { name: '同步码' })).not.toBeInTheDocument()
   await user.click(within(sync).getByRole('button', { name: '展开同步设置' }))
-  expect(within(sync).getByText('项目、饮食、清单、物品、时间记录、模板与待办')).toBeVisible()
+  expect(within(sync).getByText('项目、饮食、清单、物品与待办')).toBeVisible()
   expect(within(sync).getByRole('textbox', { name: '同步码' })).toBeVisible()
   expect(within(sync).getByRole('button', { name: '连接' })).toBeVisible()
   expect(within(sync).getByRole('button', { name: '新建同步码' })).toBeVisible()
