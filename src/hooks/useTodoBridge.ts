@@ -4,19 +4,35 @@ import { captureTodoRemovals } from '../storage/recycleBin'
 
 import type { TodoProjectChoice } from '../domain/flowline'
 
-export function useTodoBridge(revision: number, message: string, projects?: TodoProjectChoice[]) {
+import { PROJECT_STAGES } from '../domain/projectStages'
+
+export function useTodoBridge(revision: number, message: string, projects?: TodoProjectChoice[], code = '', status = '', labels?: string[]) {
   useEffect(() => {
     const origin = 'https://sange0613.github.io'
     const receive = (event?: MessageEvent) => {
       const target = document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')?.contentWindow
       if (!target || !projects) return
-      if (event && (event.origin !== origin || event.source !== target || event.data?.type !== 'liubai-suite:projects-ready')) return
-      target.postMessage({ type: 'liubai-suite:projects', projects }, origin)
+      if (event && (event.origin !== origin || event.source !== target)) return
+      if (event?.data?.type === 'liubai-suite:create-project') {
+        const { name, request } = event.data
+        const reply = (result: object) => target.postMessage({type:'liubai-suite:created', request, ...result}, origin)
+        if (projects.some(p => p.name === name)) return reply({error:'已有同名项目，请从列表选择'})
+        const win = document.querySelector<HTMLIFrameElement>('iframe[title="项目流程管理"]')?.contentWindow as
+          (Window & {createTodoDesignProject?: (name:string, code:string, labels:string[])=>string}) | null
+        try {
+          if (!win?.createTodoDesignProject) return reply({error:'流程页正在加载，请稍后重试或刷新页面'})
+          const id = win.createTodoDesignProject(name, code, labels?.length ? labels : PROJECT_STAGES.map(s => s.name))
+          reply({project:{id:'flowline:'+id, name, source:'流程 · 设计阶段', cached:false}})
+        } catch (err) { reply({error:err instanceof Error ? err.message : '项目未创建，请重试'}) }
+        return
+      }
+      if (event && event.data?.type !== 'liubai-suite:projects-ready') return
+      target.postMessage({ type: 'liubai-suite:projects', projects, status: code ? status : '本机模式' }, origin)
     }
     window.addEventListener('message', receive)
     receive()
     return () => window.removeEventListener('message', receive)
-  }, [projects])
+  }, [projects, code, status, labels])
   useEffect(() => {
     const frame = () => document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')
     const read = () => { try { return normalizeTodoSync(JSON.parse(localStorage.getItem(TODO_SYNC_KEY) ?? 'null')) } catch { return normalizeTodoSync(undefined) } }

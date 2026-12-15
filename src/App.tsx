@@ -124,7 +124,8 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
         </div>
       </header>}
       <div className="integrated-frame-stack">
-        {loadedToolIds.map((toolId) => {
+        {(activeToolId === 'todo' && !loadedToolIds.includes('flowline')
+          ? [...loadedToolIds, 'flowline' as const] : loadedToolIds).map((toolId) => {
           const tool = integratedTools.find((item) => item.id === toolId)
           if (!tool) return null
           return (
@@ -234,7 +235,7 @@ export default function App() {
   const flowline = useFlowlineBridge(suiteSync.connectedCode)
   const todoProjects = useMemo(() => todoProjectChoices(state.stageProjects, state.preferences ?? {}, flowline),
     [state.stageProjects, state.preferences, flowline])
-  useTodoBridge(suiteSync.toolDataRevision, suiteSync.message, todoProjects)
+  useTodoBridge(suiteSync.toolDataRevision, suiteSync.message, todoProjects, suiteSync.connectedCode, flowline.status, state.stageLabels)
   const currentDay = toDateKey(new Date(clock))
   const today = useMemo(() => new Date(`${currentDay}T12:00:00`), [currentDay])
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false

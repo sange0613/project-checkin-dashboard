@@ -46,7 +46,22 @@ export function useFlowlineBridge(code: string) {
     let active = true, received = false, starting = false
     let unsubscribe: (() => void) | undefined, timer: ReturnType<typeof setTimeout> | undefined
     setSnapshot({ code, value: initial(code) })
-    if (!code) return
+    if (!code) {
+      const readLocal = (event?: StorageEvent) => {
+        if (event && event.key !== 'flowline.workspace.v1') return
+        try {
+          const raw = JSON.parse(localStorage.getItem('flowline.workspace.v1') || '{}')
+          const projects = (raw.projects || []).filter((p: {id:string; isTemplate?:boolean}) =>
+            !p.isTemplate && !['xmind-renovation','design-framework-20261028'].includes(p.id))
+            .map((p: FlowWorkspace['projects'][number]) => ({...p, flows:(p.flows || []).filter(f =>
+              Array.isArray(f.stages) && f.stages.every(s => Array.isArray(s.tasks)))}))
+          setSnapshot({code, value:{...initial(code), ready:true, data:{projects}, status:'本机模式'}})
+        } catch { /* Keep the previous view if the local workspace is unavailable. */ }
+      }
+      readLocal()
+      window.addEventListener('storage', readLocal)
+      return () => window.removeEventListener('storage', readLocal)
+    }
 
     const update = (apply: (value: FlowState) => FlowState) => {
       if (active) setSnapshot(current => current.code === code ? { code, value: apply(current.value) } : current)

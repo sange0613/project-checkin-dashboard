@@ -405,7 +405,8 @@ test('opens the four home tools inline without replacing the dashboard', async (
     const card = within(board).getByRole('button', { name: new RegExp(name) })
     await user.click(card)
     expect(card).toHaveAttribute('aria-expanded', 'true')
-    expect(document.querySelectorAll('#home-tool-panel iframe')).toHaveLength(1)
+    expect(document.querySelectorAll('#home-tool-panel iframe:not([hidden])')).toHaveLength(1)
+    if (name === '待办看板') expect(screen.getByTitle('项目流程管理')).not.toBeVisible()
     expect(within(screen.getByRole('region', { name: name + '面板' })).getByTitle(name)).toBeVisible()
     expect(dashboard).toBeVisible()
   }
