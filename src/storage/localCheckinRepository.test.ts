@@ -1,3 +1,4 @@
+import { createSyncStateFromAppState } from '../domain/cloudSync'
 import { createInitialState } from '../domain/types'
 import { createLocalCheckinRepository } from './localCheckinRepository'
 
@@ -13,6 +14,16 @@ class MemoryStorage implements Storage {
   removeItem(key: string) { this.values.delete(key) }
   setItem(key: string, value: string) { this.values.set(key, value) }
 }
+
+test.each(['', '{bad'])('recovers the pending dashboard instead of generating deletions: %s', raw => {
+  const state = createInitialState()
+  state.title = '本机未上传'
+  state.stageProjects = [{id:'house',name:'住宅',createdAt:'2026-12-01',stageIndex:1}]
+  const storage = new MemoryStorage({'project-checkins':raw, 'project-suite-dashboard-sync-v2':JSON.stringify(createSyncStateFromAppState(state))})
+  const recovered = createLocalCheckinRepository(storage).load()
+  expect(recovered.title).toBe(state.title)
+  expect(recovered.stageProjects[0].id).toBe('house')
+})
 
 test('round-trips application state', () => {
   const storage = new MemoryStorage()

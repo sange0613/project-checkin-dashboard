@@ -9,7 +9,7 @@ export type FlowBinding={projectId:string;flowId:string;mode:'follow'|'manual'}
 export type FlowState={data:FlowWorkspace;ready:boolean;status:string;at:number;cached:boolean;loading?:boolean}
 export type FlowView={available:boolean;listName?:string;stages:FlowStage[];label:string;next:string;percent:number|null;nodePercent:number;completed:number;total:number;labels:string[];doneIndices:number[];index:number;allDone:boolean;scheduled:boolean;stageId:string;taskId:string;url:string;projectName:string;actualStartedAt:string;actualCompletedAt:string;message?:string}
 export type StageDisplay=ReturnType<typeof hydrateStageProject>&{flowline?:FlowView;automatic?:boolean}
-export type TodoProjectChoice = { id: string; name: string; source: string; cached: boolean }
+export type TodoProjectChoice = { id: string; name: string; source: string; cached: boolean; rowId?: string; completed?: boolean }
 
 export function todoProjectChoices(saved: StageProject[], preferences: Record<string, SyncSettingValue>, state: FlowState) {
   const choices = new Map<string, TodoProjectChoice>()
@@ -23,7 +23,7 @@ export function todoProjectChoices(saved: StageProject[], preferences: Record<st
     const id = row.automatic ? row.id : binding?.mode === 'follow' ? 'flowline:' + binding.projectId : 'stage:' + row.id
     const flow = choices.get(id)
     if (!flow && binding?.mode === 'follow') continue
-    choices.set(id, { id, name: flow?.name ?? row.name.trim(), source: flow ? '流程 · 设计阶段' : '设计阶段', cached: !!flow?.cached })
+    choices.set(id, { id, rowId:row.id, completed:row.taskCompleted, name: flow?.name ?? row.name.trim(), source: flow ? '流程 · 设计阶段' : '设计阶段', cached: !!flow?.cached })
   }
   return [...choices.values()].filter(item => item.name)
 }

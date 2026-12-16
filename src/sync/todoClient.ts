@@ -89,7 +89,7 @@ export async function startTodoSync(api: Adapter) {
   api.subscribe(() => {
     const next = api.read()
     const base = mergeTodoSync(sync, readSync())
-    const changed = normalizeTodoSync(reconcileTodoSync(base, visible, next, { updatedAt: Math.max(Date.now(), latestTodoTimestamp(sync) + 1), updatedBy: device }))
+    const changed = normalizeTodoSync(reconcileTodoSync(base, visible, next, { updatedAt: Math.max(Date.now(), latestTodoTimestamp(base) + 1), updatedBy: device }))
     visible = next
     if (JSON.stringify(changed.fields) === JSON.stringify(base.fields)) { sync = base; paint(); return }
     sync = changed
@@ -150,7 +150,7 @@ export async function startTodoSync(api: Adapter) {
       if (token !== generation) return
       session = { db, document }
       unsubscribe = onSnapshot(document, snapshot => {
-        if (token !== generation || !snapshot.exists()) return
+        if (token !== generation || snapshot.metadata?.fromCache || snapshot.metadata?.hasPendingWrites || !snapshot.exists()) return
         const remote = normalizeTodoSync(snapshot.data().suite?.apps?.todo?.value)
         sync = mergeTodoSync(sync, remote); save(); paint()
         if (JSON.stringify(sync.fields) !== JSON.stringify(remote.fields)) schedule()

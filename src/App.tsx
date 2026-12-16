@@ -4,6 +4,7 @@ import { EditableText } from './components/EditableText'
 import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
 import { CheckinCategories, CheckinCategoryManager, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
+import { TodayWork } from './components/TodayWork'
 import { HabitBoard } from './components/HabitBoard'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
@@ -239,6 +240,29 @@ export default function App() {
   const currentDay = toDateKey(new Date(clock))
   const today = useMemo(() => new Date(`${currentDay}T12:00:00`), [currentDay])
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+  const [scheduleLocation,setScheduleLocation] = useState<{id:string}>()
+  const taskTarget = useRef<{board:string;id:string}|null>(null)
+  function locateSchedule(id:string) {
+    setActiveToolId(null)
+    setShowFullDashboard(true)
+    setScheduleLocation({id})
+  }
+  useEffect(()=>{
+    const receive=(event:MessageEvent)=>{
+      const target=document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')?.contentWindow
+      if(!target || event.origin!=='https://sange0613.github.io' || event.source!==target)return
+      if(event.data?.type==='liubai-suite:projects-ready' && taskTarget.current){
+        target.postMessage({type:'liubai-suite:open-task',...taskTarget.current},event.origin)
+        taskTarget.current=null
+      }
+      if(event.data?.type==='liubai-suite:locate'){
+        const project=todoProjects.find(p=>p.id===event.data.id)
+        if(project?.rowId)locateSchedule(project.rowId)
+      }
+    }
+    window.addEventListener('message',receive)
+    return ()=>window.removeEventListener('message',receive)
+  },[todoProjects])
   const actualTheme = state.theme === 'system' ? (systemDark ? 'dark' : 'light') : state.theme
   const anchor = new Date(state.anchorDate)
 
@@ -501,6 +525,7 @@ export default function App() {
   const renderCategories = () => <CheckinCategories filter={categoryFilter} onFilter={setCategoryFilter} />
   const undoNotice = undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>
   function switchPhoneView(full: boolean) {
+    setScheduleLocation(undefined)
     setShowFullDashboard(full)
     window.scrollTo(0, 0)
   }
@@ -605,6 +630,8 @@ export default function App() {
 
   if (phoneScreen && !showFullDashboard && !activeToolId) return (
     <main className="phone-checkin">
+      <TodayWork today={todayKey} state={state} flow={flowline} revision={suiteSync.toolDataRevision}
+        locate={locateSchedule} openTask={(board,id)=>{taskTarget.current={board,id};openIntegratedTool('todo')}} />
       <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onOpenSettings={openSettings} categories={renderCategories}
         status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
       <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
@@ -733,7 +760,7 @@ export default function App() {
           })).filter(group => group.projects.length > 0)} /></div>
         </div>
 
-        <ProjectStageBoard
+        <ProjectStageBoard locate={scheduleLocation}
           flowline={flowline}
           preferences={state.preferences}
           onLink={bindFlowline}

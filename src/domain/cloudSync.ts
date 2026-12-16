@@ -345,13 +345,26 @@ export function rebaseLocalSyncChanges(
     updatedBy,
   }
 
-  const rebaseEntities = <T extends { id: string } & VersionStamp>(baseEntities: T[], localEntities: T[]): T[] => {
+  const rebaseEntities = <T extends { id: string } & VersionStamp>(baseEntities: T[], localEntities: T[], remoteEntities: T[] = []): T[] => {
+    const remoteById = new Map(remoteEntities.map(entity => [entity.id, entity]))
     const baseById = new Map(baseEntities.map((entity) => [entity.id, entity]))
     return localEntities.map((entity) => {
       const previous = baseById.get(entity.id)
-      return !previous || canonicalJson(withoutVersion(previous)) !== canonicalJson(withoutVersion(entity))
-        ? { ...entity, ...changeStamp }
-        : entity
+      if (!previous) return { ...entity, ...changeStamp }
+      if (canonicalJson(withoutVersion(previous)) === canonicalJson(withoutVersion(entity))) return entity
+      const other = remoteById.get(entity.id)
+      if (!other || compareVersion(other, previous) <= 0) return { ...entity, ...changeStamp }
+      // Apply only the local delta to the newer project. Keep each date range atomic.
+      const result = { ...other }
+      const keys = new Set([...Object.keys(previous), ...Object.keys(entity)] as (keyof T)[])
+      const changed = (key: keyof T) => canonicalJson(previous[key]) !== canonicalJson(entity[key])
+      for (const key of keys) {
+        const pair = ['task', 'design'].find(prefix => key === prefix+'Start' || key === prefix+'End')
+        if (!changed(key) && !(pair && ['Start','End'].some(end=>changed((pair+end) as keyof T)))) continue
+        if (Object.hasOwn(entity, key)) result[key] = entity[key]
+        else delete result[key]
+      }
+      return { ...result, ...changeStamp }
     })
   }
   const rebaseTombstones = (baseTombstones: Record<string, VersionStamp>, localTombstones: Record<string, VersionStamp>) =>
@@ -373,11 +386,11 @@ export function rebaseLocalSyncChanges(
 
   return normalizeSyncState({
     schemaVersion: 2,
-    projects: rebaseEntities(base.projects, local.projects),
+    projects: rebaseEntities(base.projects, local.projects, remote.projects),
     checkins: rebaseEntities(base.checkins, local.checkins),
     randomItems: rebaseEntities(base.randomItems, local.randomItems),
     randomResults: rebaseEntities(base.randomResults, local.randomResults),
-    stageProjects: rebaseEntities(base.stageProjects, local.stageProjects),
+    stageProjects: rebaseEntities(base.stageProjects, local.stageProjects, remote.stageProjects),
     settings,
     tombstones: {
       projects: rebaseTombstones(base.tombstones.projects, local.tombstones.projects),

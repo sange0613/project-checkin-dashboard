@@ -145,6 +145,17 @@ describe('canonical cloud sync merge', () => {
     expect(latestSyncTimestamp(rebased)).toBeGreaterThan(latestSyncTimestamp(remoteWithFastClock))
   })
 
+  it('keeps a desktop rename alongside an offline phone note on the same project', () => {
+    const state = createInitialState()
+    const project = {id:'p',name:'原名',stageIndex:1,createdAt:'2026-12-01',note:'旧备注'}
+    state.stageProjects=[project]
+    const base=createSyncStateFromAppState(state)
+    const phone=reconcileAppStateWithSyncState(base,{...state,stageProjects:[{...project,note:'新备注'}]},{updatedAt:20,updatedBy:'phone'})
+    const desktop=reconcileAppStateWithSyncState(base,{...state,stageProjects:[{...project,name:'新名称'}]},{updatedAt:40,updatedBy:'desktop'})
+    const merged=mergeSyncStates(desktop,rebaseLocalSyncChanges(base,phone,desktop,'phone'))
+    expect(merged.stageProjects[0]).toMatchObject({name:'新名称',note:'新备注'})
+  })
+
   it('does not treat indexed-setting migration on a stale device as a fresh edit', () => {
     const staleState = createInitialState()
     staleState.notDoingItems[0] = '旧设备内容'

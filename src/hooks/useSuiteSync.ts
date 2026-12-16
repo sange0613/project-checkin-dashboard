@@ -197,7 +197,9 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
   // Keep the latest click/edit visible to snapshot callbacks before passive effects run.
   useLayoutEffect(() => { stateRef.current = state }, [state])
 
+  const appliedRevision = useRef(0)
   const applySuite = useCallback((suiteValue: unknown) => {
+    appliedRevision.current++
     const suite = activeSuite(suiteValue)
     let toolsChanged = false
 
@@ -207,6 +209,12 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
 
       if (id === 'dashboard') {
         const syncedDashboard = normalizeSyncState(payload.value)
+        // A second notification can run before React commits the first one.
+        // Never reconcile the previous screen against a newer sync checkpoint.
+        const before = stateRef.current
+        const incoming = applySyncStateToAppState(before, syncedDashboard)
+        if (!captureProjectRemovals(before, incoming)) throw Object.assign(new Error('无法保存回收站'), {code:'local-storage-full'})
+        stateRef.current = incoming
         const nextFingerprint = metaFingerprint(syncedDashboard)
         metaRef.current[id] = { fingerprint: nextFingerprint, updatedAt: payload.updatedAt, updatedBy: payload.updatedBy }
         dashboardSyncRef.current = syncedDashboard
@@ -215,7 +223,6 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         saveDashboardSync(syncedDashboard)
         setState((current) => {
           const next = applySyncStateToAppState(current, syncedDashboard)
-          captureProjectRemovals(current, next)
           if (fingerprint(dashboardViewValue(current)) !== fingerprint(dashboardViewValue(next))) saveRecovery(current, '同步前')
           return fingerprint(dashboardViewValue(current)) === fingerprint(dashboardViewValue(next)) ? current : next
         })
@@ -224,7 +231,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         metaRef.current[id] = { fingerprint: nextFingerprint, updatedAt: payload.updatedAt, updatedBy: payload.updatedBy }
         const storageKey = TOOL_STORAGE_KEYS[id]
         if (metaFingerprint(parseJson(localStorage.getItem(storageKey))) !== nextFingerprint) {
-          if (id === 'todo') captureTodoRemovals(parseJson(localStorage.getItem(storageKey)), payload.value)
+          if (id === 'todo' && !captureTodoRemovals(parseJson(localStorage.getItem(storageKey)), payload.value)) throw Object.assign(new Error('无法保存待办回收站'), {code:'local-storage-full'})
           try { localStorage.setItem(storageKey, JSON.stringify(payload.value)) }
           catch {
             window.dispatchEvent(new Event('checkin-storage-error'))
@@ -293,8 +300,11 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
       const collectedRevision = localRevisionRef.current
       try {
         const { runTransaction, serverTimestamp } = await import('firebase/firestore')
-        const local = collectLocalSuite()
+        const collected = collectLocalSuite()
         const merged = await runTransaction(session.document.firestore, async (transaction) => {
+          // A transaction retry must never treat the previous remote values as local edits.
+          const local = { ...collected, apps: { ...collected.apps } }
+          if (collected.apps.dashboard) local.apps.dashboard = { ...collected.apps.dashboard }
           const snapshot = await transaction.get(session.document)
           const rawSuite = snapshot.exists() ? snapshot.data().suite : undefined
           const remote = activeSuite(rawSuite)
@@ -470,7 +480,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
 
         session.unsubscribe = onSnapshot(session.document, (snapshot) => {
           try {
-            if (disposed || !snapshot.exists()) return
+            if (disposed || snapshot.metadata?.fromCache || snapshot.metadata?.hasPendingWrites || !snapshot.exists()) return
             // Never accept a snapshot while any local edit is still unacknowledged.
             // A time-based guard fails on slow mobile connections.
             if (localRevisionRef.current !== acceptedRevisionRef.current) {
@@ -627,11 +637,12 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
       const session = sessionRef.current
       if (!session?.ready) { if (status !== 'connecting') setConnectionAttempt(value => value + 1); return }
       if (session.uploading || localRevisionRef.current !== acceptedRevisionRef.current) { schedulePush(); return }
+      const startedAtRevision = appliedRevision.current
       wakeRef.current.busy = true
       try {
         const { getDocFromServer } = await import('firebase/firestore')
         const snapshot = await getDocFromServer(session.document)
-        if (disposed || session.disposed || sessionRef.current !== session) return
+        if (disposed || session.disposed || sessionRef.current !== session || startedAtRevision !== appliedRevision.current) return
         if (localRevisionRef.current !== acceptedRevisionRef.current || session.uploading) { schedulePush(); return }
         if (!snapshot.exists()) { schedulePush(); return }
         const remote = activeSuite(snapshot.data().suite)

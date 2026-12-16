@@ -48,6 +48,29 @@ beforeEach(() => {
   firestoreMock.getDocFromServer.mockReset()
 })
 
+test('skips cache and keeps rapid server edits before React renders', async () => {
+  localStorage.setItem('project-suite-sync-code-v1','TESTDOUBLE1234')
+  firestoreMock.runTransaction.mockImplementation(async (_db, cb) => cb({get:async()=>({exists:()=>false}),set:vi.fn()}))
+  const {result,unmount}=renderHook(()=>{
+    const [state,setState]=useState(createInitialState())
+    return {state,sync:useSuiteSync(state,setState)}
+  })
+  await waitFor(()=>expect(result.current.sync.status).toBe('synced'))
+  const notify=firestoreMock.onSnapshot.mock.calls[0][1]
+  function send(title:string,metadata={}) {
+    const value=createSyncStateFromAppState({...result.current.state,title})
+    const updatedAt=Date.now()+100000
+    Object.assign(value.settings.title,{updatedAt,updatedBy:'other'})
+    notify({metadata,exists:()=>true,data:()=>({suite:{version:1,apps:{dashboard:{value,updatedAt,updatedBy:'other'}}}})})
+  }
+  const original=result.current.state.title
+  act(()=>{send('缓存',{fromCache:true});send('未提交',{hasPendingWrites:true})})
+  expect(result.current.state.title).toBe(original)
+  act(()=>{send('新标题');send('新标题')})
+  expect(result.current.state.title).toBe('新标题')
+  unmount()
+})
+
 test('follows a dashboard disconnect in another tab without reconnecting', async () => {
   const key = 'project-suite-sync-code-v1'
   localStorage.setItem(key, 'DASHBOARDTEST123')

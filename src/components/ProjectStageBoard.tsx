@@ -20,6 +20,7 @@ type Props = {
   flowline?: FlowState
   preferences?: Record<string, SyncSettingValue>
   onLink?: (id: string, binding: FlowBinding | null) => void
+  locate?: {id:string}
   filterRequest?: { filter: 'active' | 'dueSoon'; at: number }
   title: string
   labels: string[]
@@ -167,7 +168,7 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
             const taskLeft = labelWidth + stageDayDiff(chart.start, taskStart) * dayWidth
             const taskWidth = taskStart&&taskEnd?Math.max(0, (stageDayDiff(taskStart, taskEnd) + 1) * dayWidth):0
             return (
-              <div key={project.id}><div className="stage-gantt-row">
+              <div key={project.id}><div className="stage-gantt-row" data-schedule-row={project.id}>
                 <div className="stage-gantt-project" style={{ width: labelWidth }}><i /><span>{project.flowline?.stages.length?<button type="button" className="node-expand" title={project.name} aria-label={`${expanded.includes(project.id)?'▾':'▸'} ${project.name}`} aria-expanded={expanded.includes(project.id)} onClick={()=>setExpanded(ids=>ids.includes(project.id)?ids.filter(id=>id!==project.id):[...ids,project.id])}><strong>{project.name}</strong></button>:<strong>{project.name}</strong>}<small>{displayLabel(project,labels)}{project.flowline&&!project.flowline.scheduled?' · 待排期':''}</small>
                 </span></div>
                 {taskWidth > 0 && (
@@ -290,7 +291,23 @@ function scrollToStageSection(section: HTMLElement | null) {
   section?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
 }
 
-export function ProjectStageBoard({ title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
+export function ProjectStageBoard({ locate, title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
+  const pendingLocation = useRef<typeof locate>(locate)
+  useEffect(() => {
+    if (!locate) return
+    pendingLocation.current = locate
+    setFilter('all')
+    setQuery('')
+  }, [locate])
+  useEffect(() => {
+    if (!pendingLocation.current || filter !== 'all' || deferredQuery) return
+    const row = Array.from(document.querySelectorAll<HTMLElement>('[data-schedule-row]'))
+      .find(el => el.dataset.scheduleRow === pendingLocation.current?.id)
+    if (!row) return
+    pendingLocation.current = undefined
+    row.scrollIntoView?.({block:'center', inline:'nearest'})
+    row.animate?.([{outline:'2px solid currentColor',outlineOffset:'-2px'},{outline:'2px solid transparent',outlineOffset:'-2px'}],2600)
+  })
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const [filter, setFilter] = useState<Filter>('unfinished')
