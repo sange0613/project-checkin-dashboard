@@ -29,3 +29,17 @@ test('shows the previous schedule before the live reader returns and replaces it
     vi.unstubAllGlobals()
   }
 })
+
+test('maps raw workflow deadlines to Gantt dates and refreshes after edits',async()=>{
+ const key='flowline.workspace.v1'
+ const save=(dueDate:string,planStart='')=>localStorage.setItem(key,JSON.stringify({projects:[{id:'p',flows:[{id:'f',name:'01设计项目流程',stages:[{tasks:[],planStart,dueDate}]}]}]}))
+ save('2026-12-17')
+ const {result,unmount}=renderHook(()=>useFlowlineBridge(''))
+ const list=()=>result.current.data.projects[0].flows[0]
+ expect(list().isDesign).toBe(true)
+ expect(list().stages[0]).toMatchObject({planStart:'2026-12-17',planEnd:'2026-12-17'})
+ save('2026-12-22','2026-12-19')
+ act(()=>{window.dispatchEvent(new StorageEvent('storage',{key}))})
+ expect(list().stages[0]).toMatchObject({planStart:'2026-12-19',planEnd:'2026-12-22'})
+ unmount();localStorage.removeItem(key)
+})

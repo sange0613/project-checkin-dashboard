@@ -1,5 +1,22 @@
 import { useEffect, useState } from 'react'
-import type { FlowState, FlowWorkspace } from '../domain/flowline'
+import type { FlowState, FlowWorkspace, FlowList, FlowStage, FlowTask } from '../domain/flowline'
+
+type RawStage = FlowStage & {dueDate?:string;inactive?:boolean}
+export function scheduleList(flow:FlowList & {templateId?:string}) {
+  const isDesign=!!flow.isDesign || flow.templateId==='design-framework-20261028' ||
+    /^(?:[0-9]+[ ·._、-]*)?设计项目流程$/.test((flow.name||'').replace(/\s/g,''))
+  const stages=(flow.stages as RawStage[]).flatMap(stage=>{
+    const active=(stage.tasks as Array<FlowTask & {inactive?:boolean;notNeeded?:boolean}>).filter(t=>!t.inactive)
+    const tasks=active.filter(t=>!t.notNeeded)
+    if(stage.inactive || (active.length && !tasks.length))return []
+    const planEnd=stage.dueDate ?? stage.planEnd ?? ''
+    return [{...stage, tasks, planEnd, planStart:stage.planStart || planEnd}]
+  })
+  return {...flow,isDesign,stages}
+}
+function scheduleData(data:FlowWorkspace) {
+  return {projects:data.projects.map(p=>({...p,flows:p.flows.map(scheduleList)}))}
+}
 
 type Reader = { subscribeWorkspace: (code: string, callbacks: {
   data: (value: FlowWorkspace, metadata: { cached: boolean; at: number }) => void
@@ -54,7 +71,7 @@ export function useFlowlineBridge(code: string) {
           const projects = (raw.projects || []).filter((p: {id:string; isTemplate?:boolean}) =>
             !p.isTemplate && !['xmind-renovation','design-framework-20261028'].includes(p.id))
             .map((p: FlowWorkspace['projects'][number]) => ({...p, flows:(p.flows || []).filter(f =>
-              Array.isArray(f.stages) && f.stages.every(s => Array.isArray(s.tasks)))}))
+              Array.isArray(f.stages) && f.stages.every(s => Array.isArray(s.tasks))).map(scheduleList)}))
           setSnapshot({code, value:{...initial(code), ready:true, data:{projects}, status:'本机模式'}})
         } catch { /* Keep the previous view if the local workspace is unavailable. */ }
       }
@@ -69,7 +86,7 @@ export function useFlowlineBridge(code: string) {
 
     void readScheduleCache(code).then(cache => {
       if (!cache || received) return
-      update(state => ({ ...state, data: cache.value, at: cache.at, ready: true, cached: true, loading: false, status: '正在确认流程进度' }))
+      update(state => ({ ...state, data: scheduleData(cache.value), at: cache.at, ready: true, cached: true, loading: false, status: '正在确认流程进度' }))
     })
 
     async function start() {
@@ -81,7 +98,7 @@ export function useFlowlineBridge(code: string) {
         unsubscribe = reader.subscribeWorkspace(code, {
           data: (data, metadata) => {
             received = true
-            update(state => ({ ...state, data, ready: true, loading: false, at: metadata.at, cached: metadata.cached }))
+            update(state => ({ ...state, data:scheduleData(data), ready: true, loading: false, at: metadata.at, cached: metadata.cached }))
           },
           status: status => update(state => ({ ...state, status })),
         })

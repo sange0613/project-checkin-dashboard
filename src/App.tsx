@@ -28,7 +28,7 @@ import { eligibleRandomItems, readStageEvents, withStageEvent } from './domain/e
 import { hydrateStageProject } from './domain/projectStages'
 import type { AppState, Project, StageProjectDraft, ViewMode } from './domain/types'
 import { toDateKey } from './domain/dateRanges'
-import { exportFullBackup, parseFullBackup, restoreToolBackups } from './storage/suiteBackup'
+import { exportBrowserBackup, parseFullBackup, restoreBrowserTools } from './storage/suiteBackup'
 import { createLocalCheckinRepository } from './storage/localCheckinRepository'
 import { useFlowlineBridge } from './hooks/useFlowlineBridge'
 import { linkKey, todoProjectChoices } from './domain/flowline'
@@ -479,9 +479,10 @@ export default function App() {
     setActiveToolId(toolId)
   }
 
-  const downloadBackup = () => {
+  const [importRevision,setImportRevision] = useState(0)
+  const downloadBackup = async () => {
     try {
-      const blob = new Blob([exportFullBackup(state)], { type: 'application/json' })
+      const blob = new Blob([await exportBrowserBackup(state)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -496,18 +497,21 @@ export default function App() {
     if (!file) return
     try {
       const backup = parseFullBackup(await file.text())
-      if (window.confirm('导入会恢复项目看板，并合并备份中的子页面数据；保留子页面已有的更新与删除记录，不更换同步码。连接同步后会同步到其他设备。继续吗？')) {
+      if (window.confirm((backup.extra.flowline || backup.extra.thoughts ? '备份中的流程和笔记将替换本机对应内容，请先导出备份。' : '') + '导入会恢复项目看板，并合并备份中的子页面数据；保留子页面已有的更新与删除记录，不更换同步码。连接同步后会同步到其他设备。继续吗？')) {
         saveRecovery(state, '导入前')
         try { repository.save(backup.state) }
         catch {
           window.dispatchEvent(new Event('checkin-storage-error'))
           throw new Error('无法保存导入数据，请先导出备份并检查浏览器存储空间。')
         }
-        try { restoreToolBackups(backup.tools) }
+        try { await restoreBrowserTools(backup.tools,backup.extra) }
         catch (error) {
           try { repository.save(state) } catch { window.dispatchEvent(new Event('checkin-storage-error')) }
           throw error
         }
+        setActiveToolId(null)
+        setLoadedToolIds([])
+        setImportRevision(n=>n+1)
         setState(backup.state)
         setTransferMessage('统一备份已导入，同步码保持不变')
       }
@@ -594,6 +598,7 @@ export default function App() {
           </div>
         <details className="dashboard-more-settings" id="dashboard-more-settings">
         <summary className="section-toggle">更多设置<ChevronDown size={13} aria-hidden="true" /></summary>
+        <p className="dashboard-usage">网页与 Windows 通用备份，包含本机已保存的流程和思路与目标。首次导出前请打开这两个页面并等待同步完成。</p>
         <div className="footer-note">
           <div className="data-transfer">
             {transferMessage && <span className="transfer-message" role="status">{transferMessage}</span>}
@@ -605,7 +610,7 @@ export default function App() {
               onChange={(event) => loadBackup(event.target.files?.[0])}
             />
             <button aria-label="导入数据" onClick={() => importInputRef.current?.click()}><Upload size={13} />导入备份</button>
-            <button aria-label="导出数据" title="统一备份：项目、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
+            <button aria-label="导出数据" title="统一备份：项目、流程、思路与目标、饮、清、物、时间、模板与待办（不含同步码）" onClick={downloadBackup}><Download size={13} />导出备份</button>
           </div>
         </div>
         <div className="bottom-panels">
@@ -694,7 +699,7 @@ export default function App() {
       {phoneScreen && !activeToolId && <nav className="phone-dashboard-switch" aria-label="手机视图切换">
         <button type="button" className="ghost-button" onClick={() => switchPhoneView(false)}>返回手机打卡</button>
       </nav>}
-      {!activeToolId && <LaunchBoard links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
+      {!activeToolId && <LaunchBoard key={importRevision} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
         config={state.preferences?.launchBoard} renderTool={(id, close) => (
           <IntegratedToolWorkspace inline activeToolId={id} loadedToolIds={[id]}
             dataRevision={suiteSync.toolDataRevision} syncCode={suiteSync.connectedCode}

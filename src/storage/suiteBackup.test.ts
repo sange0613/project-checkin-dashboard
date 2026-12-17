@@ -18,7 +18,7 @@ test('exports all six subpages and imports without sync codes or device credenti
 
 test('supports the previous dashboard-only backup', () => {
   const state = createInitialState()
-  expect(parseFullBackup(exportState(state))).toEqual({ state, tools: {} })
+  expect(parseFullBackup(exportState(state))).toEqual({ state, tools: {}, extra: {} })
 })
 
 test.each([{ unknown: {} }, { todo: [] }, { checklist: { templates: null, projects: [] } }, { text: { entries: null } }, { todo: {} }])('rejects malformed subpage backups: %j', tools => {
@@ -64,4 +64,13 @@ test('rolls back earlier subpage writes and emits no upload notification if stor
     expect(localStorage.getItem(TOOL_STORAGE_KEYS.wuwu)).toBeNull()
     expect(changed).not.toHaveBeenCalled()
   } finally { spy.mockRestore(); window.removeEventListener('suite-tools-restored', changed) }
+})
+
+test('round trips flow deadlines, notebook pages and trash, preserving absent tools on legacy restore',()=>{
+ const extra={flowline:{projects:[{id:'p',stages:[{dueDate:'2026-12-21'}]}],trash:[{id:'t'}]},thoughts:{pages:[{id:1,rows:[{text:'笔记'}]}],removedPages:[]}}
+ restoreToolBackups({},localStorage,extra)
+ const state=createInitialState()
+ const legacy=parseFullBackup(exportState(state))
+ restoreToolBackups(legacy.tools,localStorage,legacy.extra)
+ expect(parseFullBackup(exportFullBackup(state)).extra).toEqual(extra)
 })
