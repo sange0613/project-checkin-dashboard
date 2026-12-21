@@ -20,7 +20,6 @@ type Props = {
   categories?: () => ReactNode
   groups?: { label: string; projects: Project[] }[]
   categoryOf?: (id: string) => CheckinCategory | ''
-  dailyGoals?: Project[]
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -47,7 +46,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onOpenSettings, status, categories, groups, categoryOf, dailyGoals = [] }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onOpenSettings, status, categories, groups, categoryOf }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -112,19 +111,6 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
       {categories?.()}
     </nav>}
-    {phoneMode && todayOnly && <section className="daily-goals" aria-label="每日三个目标">
-      <h3>每日目标</h3>
-      <div className="daily-goal-circles">
-        {Array.from({ length: 3 }, (_, index) => {
-          const item = dailyGoals[index]
-          const done = item ? checkins[item.id]?.includes(todayKey) : false
-          return item ? <button key={item.id} type="button" className="daily-goal" data-done={done} aria-pressed={done}
-            aria-label={`${item.name} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
-            <span>{done ? <Check size={25} strokeWidth={2.8} /> : index + 1}</span><strong>{item.name}</strong>
-          </button> : <span key={index} className="daily-goal daily-goal-empty"><span>{index + 1}</span><strong>未设置</strong></span>
-        })}
-      </div>
-    </section>}
     {statsOpen ? <HabitStats projects={projects} checkins={checkins} today={today} /> : <>
     {groups ? <div className="habit-summary habit-compact-summary">
       <input type="date" aria-label="看板打卡日期" value={selected} max={todayKey} onChange={event => {
