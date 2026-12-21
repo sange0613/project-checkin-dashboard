@@ -218,3 +218,15 @@
 .phone-checkin .habit-heading-actions .shortcut-popover button[aria-pressed="true"] {
   background: var(--habit-soft);
 }
+.daily-goals { margin: 4px 0 10px; padding: 8px 10px 10px; border: 1px solid #8883; border-radius: 14px; }
+.daily-goals h3 { margin: 0 0 7px; font-size: 13px; }
+.daily-goal-circles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.daily-goal { border: 0; background: transparent; color: inherit; display: grid; justify-items: center; gap: 4px; min-width: 0; cursor: pointer; }
+.daily-goal > span { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #8886; background: #8881; font-size: 18px; transition: .18s ease; }
+.daily-goal[data-done="true"] > span { background: var(--habit-accent, #6d8); border-color: var(--habit-accent, #6d8); color: #fff; }
+.daily-goal strong { max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.daily-goal-empty { opacity: .5; }
+.daily-goal-settings { padding: 10px 0; border-bottom: 1px solid #8883; }
+.daily-goal-settings summary { cursor: pointer; }
+.daily-goal-settings label { display: inline-flex; align-items: center; gap: 6px; margin: 5px 12px 5px 0; font-size: 13px; }
+.daily-goal-settings select { min-width: 120px; }
