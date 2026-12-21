@@ -240,13 +240,3 @@
 .daily-goal-dates { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
 .daily-goal-dates label { font-size:12px; display:inline-flex; align-items:center; gap:4px; }
 .daily-goal-dates input { max-width:132px; }
-.daily-goal-strip { display:inline-flex; align-items:center; gap:5px; margin-left:auto; }
-.daily-goal-popover { position:relative; }
-.daily-goal-popover summary { display:flex; align-items:center; gap:4px; list-style:none; cursor:pointer; font-size:11px; max-width:90px; }
-.daily-goal-popover summary::-webkit-details-marker { display:none; }
-.daily-goal-popover summary b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
-.daily-goal-strip .daily-goal-circle { width:30px; height:30px; border-width:1px; font-size:9px; flex:none; }
-.daily-goal-popover-body { position:absolute; z-index:5; right:0; top:36px; min-width:150px; padding:8px; background:var(--habit-card,#fff); border:1px solid #8885; border-radius:10px; box-shadow:0 8px 24px #0002; }
-.daily-goal-popover-body button { display:flex; align-items:center; gap:4px; width:100%; border:0; background:transparent; color:inherit; padding:5px 2px; text-align:left; }
-.daily-goal-popover-body small { display:block; margin-top:5px; opacity:.65; font-size:10px; }
-.daily-goal-edit { border:0; background:transparent; color:inherit; opacity:.65; font-size:11px; }

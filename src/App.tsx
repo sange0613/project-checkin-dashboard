@@ -6,7 +6,6 @@ import { ProjectGrid } from './components/ProjectGrid'
 import { CheckinCategories, CheckinCategoryManager, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
 import { TodayWork } from './components/TodayWork'
 import { HabitBoard } from './components/HabitBoard'
-import { DailyGoalStrip } from './components/DailyGoalStrip'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
 import { GoalProgress, GoalProgressSettings } from './components/GoalProgress'
@@ -784,7 +783,7 @@ export default function App() {
 
         <div className="checkin-view-stack">
         <div data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>
-        <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}<DailyGoalStrip goals={habitProps.dailyGoals} checkins={state.checkins} today={todayKey} onToggle={toggleCheckin} onEdit={openSettings} /></div>
+        <div id="checkin-projects" className="project-filter" aria-label="打卡筛选">{([['all', '全部'], ['unchecked', '今天未打卡'], ['archived', '已隐藏']] as const).map(([value, label]) => <button key={value} aria-pressed={projectFilter === value} onClick={() => setProjectFilter(value)}>{label}</button>)}</div>
         <ProjectGrid locatedId={projectLocation?.id} view={state.view} anchor={anchor} today={today} projects={visibleProjects} checkins={state.checkins} onToggle={toggleCheckin} onRename={renameProject} onMove={moveProject} onDelete={deleteProject} pinnedIds={state.projects.filter(p => state.preferences?.[`pin:${p.id}`]).map(p => p.id)} onPin={id => setPreference(`pin:${id}`, !state.preferences?.[`pin:${id}`])} onArchive={id => update(current => ({ ...current, projects: current.projects.map(p => p.id === id ? { ...p, archived: !p.archived } : p) }))} onReorder={reorderProject} categoryOf={categoryOf} />
         {!visibleProjects.length && (
           <div className="empty-state">
