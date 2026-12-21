@@ -531,9 +531,6 @@ export default function App() {
         const groups = typeof raw === 'string' ? JSON.parse(raw) : []
         return Array.isArray(groups) ? groups.slice(0, 3).map(group => ({
           name: typeof group?.name === 'string' ? group.name : '',
-          startDate: typeof group?.startDate === 'string' ? group.startDate : '',
-          endDate: typeof group?.endDate === 'string' ? group.endDate : '',
-          target: Number(group?.target) || 0,
           projects: Array.isArray(group?.projectIds) ? group.projectIds.map((id: string) => state.projects.find((project: Project) => project.id === id)).filter((project: Project | undefined): project is Project => Boolean(project)) : [],
         })) : []
       } catch { return [] }
@@ -591,17 +588,16 @@ export default function App() {
           <summary className="section-toggle">每日三个目标 <span>手机固定显示</span></summary>
           <p className="dashboard-usage">每个目标可以放多个打卡项目，手机会固定显示三个目标总类。</p>
           {[0, 1, 2].map(index => {
-            let groups: { name: string; projectIds: string[]; startDate?: string; endDate?: string; target?: number }[] = []
+            let groups: { name: string; projectIds: string[] }[] = []
             try { groups = typeof state.preferences?.dailyGoalGroups === 'string' ? JSON.parse(state.preferences.dailyGoalGroups) : [] } catch {}
-            const group = groups[index] ?? { name: '', projectIds: [], startDate: '', endDate: '', target: 0 }
-            const save = (nextGroup: { name: string; projectIds: string[]; startDate?: string; endDate?: string; target?: number }) => {
+            const group = groups[index] ?? { name: '', projectIds: [] }
+            const save = (nextGroup: { name: string; projectIds: string[] }) => {
               const next = Array.from({ length: 3 }, (_, i) => groups[i] ?? { name: '', projectIds: [] })
               next[index] = nextGroup
               setPreference('dailyGoalGroups', JSON.stringify(next))
             }
             return <div key={index} className="daily-goal-editor">
               <input value={group.name} placeholder="目标名称" maxLength={20} onChange={event => save({ ...group, name: event.target.value })} />
-              <div className="daily-goal-dates"><label>开始 <input type="date" value={group.startDate || ''} onChange={event => save({ ...group, startDate: event.target.value })} /></label><label>结束 <input type="date" value={group.endDate || ''} onChange={event => save({ ...group, endDate: event.target.value })} /></label><label>总目标 <input type="number" min="1" value={group.target || ''} onChange={event => save({ ...group, target: Number(event.target.value) || 0 })} /></label></div>
               <div className="daily-goal-project-options">
                 {state.projects.filter(project => !project.archived).map(project => <label key={project.id}>
                   <input type="checkbox" checked={group.projectIds.includes(project.id)} onChange={event => save({ ...group, projectIds: event.target.checked ? [...group.projectIds, project.id] : group.projectIds.filter(id => id !== project.id) })} />
@@ -673,7 +669,7 @@ export default function App() {
     <main className="phone-checkin">
       <TodayWork today={todayKey} state={state} flow={flowline} revision={suiteSync.toolDataRevision}
         locate={locateSchedule} openTask={(board,id)=>{taskTarget.current={board,id};openIntegratedTool('todo')}} />
-      <HabitBoard {...habitProps} phoneMode onEditGoals={openSettings} onOpenDashboard={() => switchPhoneView(true)} onOpenSettings={openSettings} categories={renderCategories}
+      <HabitBoard {...habitProps} phoneMode onOpenDashboard={() => switchPhoneView(true)} onOpenSettings={openSettings} categories={renderCategories}
         status={saveError ? <span role="alert">{saveError} <button onClick={downloadBackup}>导出备份</button></span> : <span role="status">{syncSummary}</span>} />
       <ProjectDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreate={createProject} />
       {settingsDialog}
@@ -794,7 +790,7 @@ export default function App() {
           </div>
         )}
         </div>
-        <div className="web-habit-view" data-inactive={webCheckinView !== 'habits'} aria-hidden={webCheckinView !== 'habits'} inert={webCheckinView !== 'habits'}><HabitBoard {...habitProps} onEditGoals={openSettings}
+        <div className="web-habit-view" data-inactive={webCheckinView !== 'habits'} aria-hidden={webCheckinView !== 'habits'} inert={webCheckinView !== 'habits'}><HabitBoard {...habitProps}
           groups={([...checkinCategories, ['', '未分类']] as const).map(([id, label]) => ({
             label, projects: habitProps.projects.filter(project => categoryOf(project.id) === id),
           })).filter(group => group.projects.length > 0)} /></div>

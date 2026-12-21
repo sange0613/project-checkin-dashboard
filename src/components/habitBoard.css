@@ -220,8 +220,6 @@
 }
 .daily-goals { margin: 4px 0 10px; padding: 8px 10px 10px; border: 1px solid #8883; border-radius: 14px; }
 .daily-goals h3 { margin: 0 0 7px; font-size: 13px; }
-.daily-goals-heading { display:flex; align-items:center; justify-content:space-between; }
-.daily-goals-heading button { border:0; background:transparent; color:inherit; opacity:.65; font-size:12px; }
 .daily-goal-circles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .daily-goal-group { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; }
 .daily-goal-circle { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #8886; background: #8881; font-size: 13px; transition: .18s ease; }
@@ -237,6 +235,3 @@
 .daily-goal-editor > input { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
 .daily-goal-project-options { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .daily-goal-project-options label { font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
-.daily-goal-dates { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
-.daily-goal-dates label { font-size:12px; display:inline-flex; align-items:center; gap:4px; }
-.daily-goal-dates input { max-width:132px; }
