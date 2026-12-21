@@ -20,7 +20,7 @@ type Props = {
   categories?: () => ReactNode
   groups?: { label: string; projects: Project[] }[]
   categoryOf?: (id: string) => CheckinCategory | ''
-  dailyGoals?: { name: string; projects: Project[] }[]
+  dailyGoals?: Project[]
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -116,16 +116,12 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <h3>每日目标</h3>
       <div className="daily-goal-circles">
         {Array.from({ length: 3 }, (_, index) => {
-          const goal = dailyGoals[index]
-          const doneCount = goal?.projects.filter(item => checkins[item.id]?.includes(todayKey)).length ?? 0
-          return <div key={index} className="daily-goal-group">
-            <span className="daily-goal-circle" data-done={Boolean(goal?.projects.length && doneCount === goal.projects.length)}>{doneCount}/{goal?.projects.length ?? 0}</span>
-            <strong>{goal?.name || '未设置'}</strong>
-            {goal?.projects.map(item => <button key={item.id} type="button" className="daily-goal-project" data-done={checkins[item.id]?.includes(todayKey)}
-              aria-label={`${item.name} ${checkins[item.id]?.includes(todayKey) ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
-              {checkins[item.id]?.includes(todayKey) && <Check size={13} />}<span>{item.name}</span>
-            </button>)}
-          </div>
+          const item = dailyGoals[index]
+          const done = item ? checkins[item.id]?.includes(todayKey) : false
+          return item ? <button key={item.id} type="button" className="daily-goal" data-done={done} aria-pressed={done}
+            aria-label={`${item.name} ${done ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
+            <span>{done ? <Check size={25} strokeWidth={2.8} /> : index + 1}</span><strong>{item.name}</strong>
+          </button> : <span key={index} className="daily-goal daily-goal-empty"><span>{index + 1}</span><strong>未设置</strong></span>
         })}
       </div>
     </section>}

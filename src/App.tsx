@@ -525,16 +525,8 @@ export default function App() {
   const habitProps = {
     projects: state.projects.filter(project => !project.archived && matchesCategory(project)).sort((a, b) => Number(Boolean(state.preferences?.[`pin:${b.id}`])) - Number(Boolean(state.preferences?.[`pin:${a.id}`]))),
     checkins: state.checkins, today, onToggle: toggleCheckin, categoryOf,
-    dailyGoals: (() => {
-      try {
-        const raw = state.preferences?.dailyGoalGroups
-        const groups = typeof raw === 'string' ? JSON.parse(raw) : []
-        return Array.isArray(groups) ? groups.slice(0, 3).map(group => ({
-          name: typeof group?.name === 'string' ? group.name : '',
-          projects: Array.isArray(group?.projectIds) ? group.projectIds.map((id: string) => state.projects.find((project: Project) => project.id === id)).filter((project: Project | undefined): project is Project => Boolean(project)) : [],
-        })) : []
-      } catch { return [] }
-    })(),
+    dailyGoals: (Array.isArray(state.preferences?.dailyGoals) ? state.preferences.dailyGoals : [])
+      .map(id => state.projects.find(project => project.id === id)).filter((project): project is Project => Boolean(project)),
   }
   const renderCategories = () => <CheckinCategories filter={categoryFilter} onFilter={setCategoryFilter} />
   const undoNotice = undo && <div className="undo-toast" role="status"><span>{saveError ? '修改尚未保存到本机' : '已保存修改'}</span><button onClick={undoLastChange}>撤销</button><button aria-label="关闭撤销提示" onClick={() => setUndo(null)}>×</button></div>
@@ -586,25 +578,19 @@ export default function App() {
           onCategory={(id, category) => setPreference(checkinCategoryKey(id), category)} />
         <details className="daily-goal-settings">
           <summary className="section-toggle">每日三个目标 <span>手机固定显示</span></summary>
-          <p className="dashboard-usage">每个目标可以放多个打卡项目，手机会固定显示三个目标总类。</p>
+          <p className="dashboard-usage">选择 3 个项目，手机今日打卡页会固定显示为圆形目标。</p>
           {[0, 1, 2].map(index => {
-            let groups: { name: string; projectIds: string[] }[] = []
-            try { groups = typeof state.preferences?.dailyGoalGroups === 'string' ? JSON.parse(state.preferences.dailyGoalGroups) : [] } catch {}
-            const group = groups[index] ?? { name: '', projectIds: [] }
-            const save = (nextGroup: { name: string; projectIds: string[] }) => {
-              const next = Array.from({ length: 3 }, (_, i) => groups[i] ?? { name: '', projectIds: [] })
-              next[index] = nextGroup
-              setPreference('dailyGoalGroups', JSON.stringify(next))
-            }
-            return <div key={index} className="daily-goal-editor">
-              <input value={group.name} placeholder="目标名称" maxLength={20} onChange={event => save({ ...group, name: event.target.value })} />
-              <div className="daily-goal-project-options">
-                {state.projects.filter(project => !project.archived).map(project => <label key={project.id}>
-                  <input type="checkbox" checked={group.projectIds.includes(project.id)} onChange={event => save({ ...group, projectIds: event.target.checked ? [...group.projectIds, project.id] : group.projectIds.filter(id => id !== project.id) })} />
-                  {project.name}
-                </label>)}
-              </div>
-            </div>
+            const ids = Array.isArray(state.preferences?.dailyGoals) ? state.preferences.dailyGoals : []
+            return <label key={index}>目标 {index + 1}
+              <select value={String(ids[index] ?? '')} onChange={event => {
+                const next = [...ids]
+                next[index] = event.target.value
+                setPreference('dailyGoals', next.filter(Boolean).slice(0, 3))
+              }}>
+                <option value="">未设置</option>
+                {state.projects.filter(project => !project.archived).map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>
+            </label>
           })}
         </details>
         <LaunchBoard key={`launch-${syncPanelVersion}`} management links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
