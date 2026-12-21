@@ -619,7 +619,6 @@ export default function App() {
           {!desktopLocalOnly && <InstallPanel />}
           <details className="enhancement-settings"><summary>随机规则与阶段历史</summary>
             <label>避免重复 <select aria-label="随机避免重复" value={Number(state.preferences?.randomAvoidDays ?? 7)} onChange={e => setPreference('randomAvoidDays', Number(e.target.value))}><option value={0}>仅当天一次</option><option value={7}>最近七天尽量不重复</option></select></label>
-            <p>候选全部用过时重新随机；每日每类仍只可抽取一次。</p>
             <h3>阶段历史</h3><p>从本次更新开始记录进入阶段、任务完结及重新开启的时间，记录随同步码同步。</p>
             {readStageEvents(state).map((event, index) => <div className="recovery-row" key={`${event.at}-${index}`}>{event.name} · {event.label} · {event.action} · {new Date(event.at).toLocaleString('zh-CN')}</div>)}
           </details>
@@ -721,7 +720,6 @@ export default function App() {
         {saveError && <p className="save-error" role="alert">{saveError}<button onClick={downloadBackup}>导出备份</button></p>}
 
         <div className="period-toolbar">
-          <p className="eyebrow checkin-period-label" data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>{state.view === 'day' ? 'MONTHLY CHECK-IN' : state.view === 'week' ? 'LAST 12 WEEKS' : 'LAST 12 MONTHS'}</p>
           <div className="checkin-period-row">
             <h1 data-inactive={webCheckinView !== 'table'} aria-hidden={webCheckinView !== 'table'} inert={webCheckinView !== 'table'}>{state.view === 'day' ? monthTitle : state.view === 'week' ? '最近 12 周' : '最近 12 个月'}</h1>
             {state.view === 'day' && (
