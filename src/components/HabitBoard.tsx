@@ -20,7 +20,8 @@ type Props = {
   categories?: () => ReactNode
   groups?: { label: string; projects: Project[] }[]
   categoryOf?: (id: string) => CheckinCategory | ''
-  dailyGoals?: { name: string; projects: Project[] }[]
+  dailyGoals?: { name: string; projects: Project[]; startDate?: string; endDate?: string; target?: number }[]
+  onEditGoals?: () => void
 }
 
 function HabitIcon({ name }: { name: string }) {
@@ -47,7 +48,7 @@ function MonthDots({ days, checked, selected, onSelect }: {
   </Wrapper>
 }
 
-export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onOpenSettings, status, categories, groups, categoryOf, dailyGoals = [] }: Props) {
+export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onOpenDashboard, onOpenSettings, status, categories, groups, categoryOf, dailyGoals = [], onEditGoals }: Props) {
   const todayKey = toDateKey(today)
   const [dateKey, setDateKey] = useState<string>()
   const selected = dateKey ?? todayKey
@@ -65,6 +66,13 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
   const completed = projects.filter(item => checkins[item.id]?.includes(todayKey)).length
   const selectedCompleted = groups && selected !== todayKey ? projects.filter(item => checkins[item.id]?.includes(selected)).length : completed
   const detailDates = new Set(project ? checkins[project.id] : [])
+  const goalProgress = (goal: NonNullable<Props['dailyGoals']>[number]) => {
+    if (!goal) return { count: 0, total: 0 }
+    const start = goal.startDate || '0000-01-01', end = goal.endDate || todayKey
+    const dates = new Set<string>()
+    goal.projects.forEach(item => (checkins[item.id] || []).forEach(date => { if (date >= start && date <= end) dates.add(`${item.id}:${date}`) }))
+    return { count: dates.size, total: Math.max(1, Number(goal.target) || goal.projects.length) }
+  }
 
   useEffect(() => {
     if (detailOpen && dialog.current && !dialog.current.open) dialog.current.showModal()
@@ -112,14 +120,14 @@ export function HabitBoard({ projects, checkins, today, onToggle, phoneMode, onO
       <button type="button" aria-current={phonePage === 'history' ? 'page' : undefined} onClick={() => switchPhonePage('history')}>记录</button>
       {categories?.()}
     </nav>}
-    {phoneMode && todayOnly && <section className="daily-goals" aria-label="每日三个目标">
-      <h3>每日目标</h3>
+    {dailyGoals.length > 0 && <section className="daily-goals" aria-label="每日三个目标">
+      <div className="daily-goals-heading"><h3>每日目标</h3>{onEditGoals && <button type="button" onClick={onEditGoals}>编辑</button>}</div>
       <div className="daily-goal-circles">
         {Array.from({ length: 3 }, (_, index) => {
           const goal = dailyGoals[index]
-          const doneCount = goal?.projects.filter(item => checkins[item.id]?.includes(todayKey)).length ?? 0
+          const progress = goalProgress(goal)
           return <div key={index} className="daily-goal-group">
-            <span className="daily-goal-circle" data-done={Boolean(goal?.projects.length && doneCount === goal.projects.length)}>{doneCount}/{goal?.projects.length ?? 0}</span>
+            <span className="daily-goal-circle" data-done={progress.count >= progress.total}>{progress.count}/{progress.total}</span>
             <strong>{goal?.name || '未设置'}</strong>
             {goal?.projects.map(item => <button key={item.id} type="button" className="daily-goal-project" data-done={checkins[item.id]?.includes(todayKey)}
               aria-label={`${item.name} ${checkins[item.id]?.includes(todayKey) ? '取消打卡' : '打卡'}`} onClick={() => onToggle(item.id, todayKey)}>
