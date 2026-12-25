@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { mergeTodoSync, normalizeTodoSync, TODO_SYNC_KEY } from '../sync/todoSync'
 import { captureTodoRemovals } from '../storage/recycleBin'
 
-import type { TodoProjectChoice } from '../domain/flowline'
+import type { FlowWork, TodoProjectChoice } from '../domain/flowline'
 
 import { PROJECT_STAGES } from '../domain/projectStages'
 
@@ -13,6 +13,21 @@ export function useTodoBridge(revision: number, message: string, projects?: Todo
       const target = document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')?.contentWindow
       if (!target || !projects) return
       if (event && (event.origin !== origin || event.source !== target)) return
+      if(event?.data?.type==='liubai-suite:finish-step'){
+        const {id,request,work}=event.data
+        const reply=(error?:string)=>target.postMessage({type:'liubai-suite:step-result',request,error},origin)
+        const source=projects.find(p=>p.id===id&&p.id.startsWith('flowline:'))
+        const item=source?.work?.find(t=>t.flowId===work?.flowId&&t.stageId===work?.stageId&&t.taskId===work?.taskId&&t.text===work?.text&&t.stage===work?.stage&&t.due===work?.due&&t.start===work?.start)
+        if(!source||source.cached||!item)return reply('进度已变化或正在同步，请核对后重试')
+        const frame=document.querySelector<HTMLIFrameElement>('iframe[title="项目流程管理"]')
+        try{
+          const win=frame?.contentWindow as (Window & {finishProjectStep?:(projectId:string,work:FlowWork,code:string)=>void})|null
+          if(!win?.finishProjectStep)return reply('流程正在加载，请稍后重试')
+          win.finishProjectStep(source.id.slice('flowline:'.length),item,code)
+          reply()
+        }catch(e){reply(e instanceof Error?e.message:'请刷新后重试')}
+        return
+      }
       if (event?.data?.type === 'liubai-suite:create-project') {
         const { name, request } = event.data
         const reply = (result: object) => target.postMessage({type:'liubai-suite:created', request, ...result}, origin)

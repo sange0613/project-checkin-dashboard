@@ -17,6 +17,7 @@ import type { SyncSettingValue } from '../domain/types'
 import { EditableText } from './EditableText'
 
 type Props = {
+  onNewLinked?:()=>void
   onActions?: (rowId:string)=>void
   flowline?: FlowState
   preferences?: Record<string, SyncSettingValue>
@@ -292,7 +293,7 @@ function scrollToStageSection(section: HTMLElement | null) {
   section?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
 }
 
-export function ProjectStageBoard({ onActions, locate, title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
+export function ProjectStageBoard({ onNewLinked, onActions, locate, title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
   const pendingLocation = useRef<typeof locate>(locate)
   useEffect(() => {
     if (!locate) return
@@ -382,7 +383,8 @@ export function ProjectStageBoard({ onActions, locate, title, labels, projects, 
       <div className="stage-portfolio-heading">
         <div><EditableText value={title} ariaLabel="进度视图标题" onSave={onTitleChange} className="stage-portfolio-title" /><p>保留计划排期 · 实际阶段可跟随流程管理</p></div>
         <div className="stage-heading-actions">
-          <button type="button" className="primary-button" onClick={() => setEditingId('new')}><Plus size={15} />新建项目</button>
+          {onNewLinked&&<button type="button" className="ghost-button" onClick={()=>setEditingId('new')}>仅排期</button>}
+          <button type="button" className="primary-button" onClick={onNewLinked??(()=>setEditingId('new'))}><Plus size={15} />新建项目</button>
           <button type="button" className="icon-button stage-details-toggle" aria-label={detailsOpen ? '收起项目明细' : '展开项目明细'} title={detailsOpen ? '收起项目明细' : '展开项目明细'} aria-expanded={detailsOpen} aria-controls="stage-project-details" onClick={() => setDetailsOpen(open => !open)}><ChevronDown size={16} aria-hidden="true" /></button>
         </div>
       </div>

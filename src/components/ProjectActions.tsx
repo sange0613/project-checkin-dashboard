@@ -38,7 +38,15 @@ export function ProjectActions({rowId,state,flow,source,revision,close,open}:Pro
     {row&&<>
       <p>{displayLabel(row,state.stageLabels??DEFAULT_STAGE_LABELS)}{row.taskCompleted?' · 已完结':row.taskEnd?' · '+row.taskEnd+' 到期':''}</p>
       {row.flowline?.available&&<button onClick={()=>open(row.flowline!.url)}>打开流程 <small>{row.flowline.next}</small> ›</button>}
-      <h3>未完成待办 · {items.length}</h3>
+      <h3>未完成待办 · {items.length+(source?.work?.length??0)}</h3>
+      {source?.work?.map(work=><button key={JSON.stringify([work.stageId,work.taskId])} onClick={()=>{
+        const url=new URL(row.flowline!.url)
+        const params=new URLSearchParams(url.hash.slice(1))
+        if(work.taskId)params.set('task',work.taskId)
+        else params.delete('task')
+        url.hash=params.toString()
+        open(url.href)
+      }}>{work.text}<small>流程 {work.due}</small> ›</button>)}
       {!data||!source?<p>暂时无法读取关联，请检查同步状态。</p>:<>
         {items.map(({board,task})=><button key={JSON.stringify([board.id,task.id])} onClick={()=>open({board:board.id,id:task.id})}>
           {task.title}<small>{board.name} {task.due}</small> ›</button>)}

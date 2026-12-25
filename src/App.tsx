@@ -66,6 +66,7 @@ function hasOpenProjectEditor(){
 }
 
 type IntegratedToolWorkspaceProps = {
+  designLabels?:string[]
   flowHash?: string
   inline?: boolean
   activeToolId: IntegratedToolId
@@ -77,7 +78,7 @@ type IntegratedToolWorkspaceProps = {
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose, inline, flowHash='' }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose, inline, flowHash='',designLabels }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
@@ -154,6 +155,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
               onLoad={tool.id === 'thoughts' || tool.id === 'flowline' ? (event) => {
                 if (tool.id === 'thoughts') setThoughtsExpanded(false)
                 event.currentTarget.contentWindow?.postMessage({ type: 'project-checkin-sync-code', code: syncCode }, 'https://sange0613.github.io')
+                if(tool.id==='flowline')event.currentTarget.contentWindow?.postMessage({type:'project-checkin:design',labels:designLabels,create:flowHash==='#new-design'},'https://sange0613.github.io')
               } : undefined}
               title={tool.name}
               hidden={tool.id !== activeToolId}
@@ -751,12 +753,13 @@ export default function App() {
       {!activeToolId && <LaunchBoard key={importRevision} links={readShortcuts(state.shortcutConfig)} order={shortcutOrder}
         config={state.preferences?.launchBoard} renderTool={(id, close) => (
           <IntegratedToolWorkspace inline activeToolId={id} loadedToolIds={[id]}
-            dataRevision={suiteSync.toolDataRevision} syncCode={suiteSync.connectedCode}
+            dataRevision={suiteSync.toolDataRevision} syncCode={suiteSync.connectedCode} designLabels={state.stageLabels}
             onSettings={openSettings} onSelect={openIntegratedTool} onClose={close} />
         )} />}
       {activeToolId ? (
         <IntegratedToolWorkspace
           flowHash={flowHash}
+          designLabels={state.stageLabels}
           activeToolId={activeToolId}
           loadedToolIds={loadedToolIds}
           dataRevision={suiteSync.toolDataRevision}
@@ -819,7 +822,12 @@ export default function App() {
           })).filter(group => group.projects.length > 0)} /></div>
         </div>
 
-        <ProjectStageBoard onActions={setActionRow} locate={scheduleLocation}
+        <ProjectStageBoard onActions={setActionRow} locate={scheduleLocation} onNewLinked={()=>{
+          if(hasOpenProjectEditor())return
+          setFlowHash('#new-design')
+          openIntegratedTool('flowline')
+          window.scrollTo(0,0)
+        }}
           flowline={flowline}
           preferences={state.preferences}
           onLink={bindFlowline}

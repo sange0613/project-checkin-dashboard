@@ -7,6 +7,29 @@ const binding:FlowBinding={projectId:'source',flowId:'design',mode:'follow'}
 const project:StageProject={id:'schedule',name:'排期项目',stageIndex:2,createdAt:'2026-11-01',designStart:'2026-11-01',designEnd:'2026-12-30',taskStart:'2026-11-02',taskEnd:'2026-11-03',note:'保留备注'}
 const state=(stages:FlowStage[]):FlowState=>({ready:true,status:'已同步',at:1,cached:false,data:{projects:[{id:'source',name:'流程项目',flows:[{id:'other',name:'主材',stages:[stage('material','无关',[false])]},{id:'design',name:'设计',stages}]}]}})
 describe('流程与排期联动',()=>{
+ it('projects only unfinished work from the current step, with no task or schedule copies',()=>{
+   const data=state([stage('a','设计',[true,false]),stage('b','交付',[])])
+   const source=data.data.projects[0]
+   source.flows[1].isDesign=true
+   const savedBefore=JSON.stringify(data)
+   const read=()=>todoProjectChoices([],{},data)[0]
+   expect(read().work).toEqual([expect.objectContaining({stageId:'a',taskId:'a1',flowId:'design'})])
+   expect(JSON.stringify(data)).toBe(savedBefore)
+   source.flows[1].stages[0].tasks[1].done=true
+   expect(read().work).toEqual([expect.objectContaining({stageId:'b',taskId:'',text:'交付'})])
+   source.flows[1].stages[1].status='done'
+   expect(read()).toMatchObject({completed:true,work:[]})
+   source.archived=true
+   expect(todoProjectChoices([],{},data)).toHaveLength(0)
+ })
+ it('keeps same-name manual records separate and follows a linked project only once',()=>{
+   const data=state([stage('a','设计',[false])])
+   data.data.projects[0].flows[1].isDesign=true
+   const manual={...project,id:'other',name:data.data.projects[0].name}
+   const items=todoProjectChoices([project,manual],{[linkKey(project.id)]:JSON.stringify(binding)},data)
+   expect(items.filter(p=>p.work?.length).map(p=>p.rowId)).toEqual([project.id])
+   expect(items.find(p=>p.rowId==='other')?.work).toEqual([])
+ })
  it('lists a shared project once alongside manual design projects',()=>{
    const data=state([])
    data.data.projects.push({id:'hidden',name:'归档',archived:true,flows:[]})

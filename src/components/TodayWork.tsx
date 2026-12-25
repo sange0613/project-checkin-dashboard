@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { scheduleProjects, type FlowState } from '../domain/flowline'
+import { scheduleProjects, stageWork, type FlowState } from '../domain/flowline'
 import { stageDayDiff } from '../domain/projectStages'
 import type { AppState } from '../domain/types'
 import { TODO_SYNC_KEY, TODO_WORKSPACE_KEY, normalizeTodoSync, todoWorkspace, validateTodoWorkspace, type TodoWorkspace } from '../sync/todoSync'
@@ -25,9 +25,11 @@ export function TodayWork({today,state,flow,revision,locate,openTask}:Props) {
   const [kind,setKind]=useState('')
   const data=useMemo(readTasks,[revision])
   const tasks=useMemo(()=>data ? todayTasks(data,today) : [],[data,today])
-  const rows=useMemo(()=>scheduleProjects(state.stageProjects,state.preferences??{},flow)
+  const projects=useMemo(()=>scheduleProjects(state.stageProjects,state.preferences??{},flow),[state.stageProjects,state.preferences,flow])
+  const steps=projects.flatMap(p=>stageWork(p).map(step=>({...step,project:p.name,row:p.id})))
+  const rows=useMemo(()=>projects
     .filter(p=>!p.taskCompleted && p.taskEnd && stageDayDiff(today,p.taskEnd)<=7)
-    .sort((a,b)=>a.taskEnd.localeCompare(b.taskEnd)),[state.stageProjects,state.preferences,flow,today])
+    .sort((a,b)=>a.taskEnd.localeCompare(b.taskEnd)),[projects,today])
   const matches=(name:string)=>!kind || name.startsWith('【'+kind+'】')
   const visible=tasks.filter(t=>matches(t.project))
   const due=rows.filter(p=>matches(p.name))
@@ -36,8 +38,12 @@ export function TodayWork({today,state,flow,revision,locate,openTask}:Props) {
     return <time dateTime={date} data-late={days<0}>{days<0?'逾期 '+(-days)+' 天':days===0?'今天':'剩 '+days+' 天'}</time>
   }
   return <details className="today-work">
-    <summary>今日工作 <span>待办 {data?tasks.length:'—'}　项目 {rows.length}</span></summary>
+    <summary>今日工作 <span>待办 {data?tasks.length+steps.length:'—'}　项目 {rows.length}</span></summary>
     <nav aria-label="工作分类">{['','家装','工装'].map(k=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{k||'全部'}</button>)}</nav>
+    {steps.length>0&&<><h3>当前阶段 · {steps.filter(t=>matches(t.project)).length}</h3>
+      {steps.filter(t=>matches(t.project)).map(t=><button className="work-line" key={JSON.stringify([t.row,t.stageId,t.taskId])} onClick={()=>locate(t.row)}>
+        <span>{t.text}<small>{t.project}</small></span>{t.due?when(t.due):'待排期'}
+      </button>)}</>}
     <h3>今日及逾期待办 · {visible.length}</h3>
     {!data && <p>暂时无法读取待办，请打开待办看板检查。</p>}
     {visible.map(t=><button className="work-line" key={JSON.stringify([t.board,t.id])} onClick={()=>openTask(t.board,t.id)}><span>{t.title}<small>{t.project}</small></span>{when(t.due)}</button>)}
