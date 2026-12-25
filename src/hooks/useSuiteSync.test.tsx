@@ -6,6 +6,8 @@ import { useSuiteSync } from './useSuiteSync'
 import { createSyncStateFromAppState } from '../domain/cloudSync'
 import { normalizeTimeJournal, type TimeJournal } from '../sync/timeJournalSync'
 import { normalizeTodoSync, todoWorkspace, TODO_SYNC_KEY } from '../sync/todoSync'
+import { noteTodoChanges,readTodoIssues } from '../sync/todoGuard'
+import { readConflicts } from '../storage/syncConflicts'
 
 const firestoreMock = vi.hoisted(() => ({
   runTransaction: vi.fn(),
@@ -46,6 +48,44 @@ beforeEach(() => {
   firestoreMock.runTransaction.mockReset()
   firestoreMock.onSnapshot.mockReset().mockReturnValue(vi.fn())
   firestoreMock.getDocFromServer.mockReset()
+})
+
+test('reconnection commits merged links and rejects newer device-clock overwrites of the same date or task',async()=>{
+  const row={id:'s',name:'测试项目',stageIndex:0,createdAt:'2026-12-01',taskEnd:'2026-12-10'}
+  const version=(taskEnd:string,updatedAt:number)=>{
+    const value=createSyncStateFromAppState({...createInitialState(),stageProjects:[{...row,taskEnd}]})
+    Object.assign(value.stageProjects[0],{updatedAt,updatedBy:String(updatedAt)})
+    return value
+  }
+  const tasks=(title:string,links:string[],updatedAt:number)=>normalizeTodoSync({activeBoardId:'b',boards:[{
+    id:'b',name:'工作',columns:[{id:'a',label:'待办'}],projectLinks:links.map(id=>JSON.stringify([id,id])),
+    tasks:[{id:'t',title,notes:'',due:'',status:'a'}]}]},{updatedAt,updatedBy:String(updatedAt)})
+  const local=tasks('平板',['pad'],80)
+  localStorage.setItem('project-suite-sync-code-v1','TESTCONFLICT1234')
+  localStorage.setItem('project-suite-dashboard-accepted-v1',JSON.stringify(version(row.taskEnd,1)))
+  localStorage.setItem('project-suite-dashboard-sync-v2',JSON.stringify(version('2026-12-11',80)))
+  localStorage.setItem(TODO_SYNC_KEY,JSON.stringify(local))
+  noteTodoChanges(tasks('旧名称',[],1),local)
+  const remote={version:1,apps:{
+    dashboard:{value:version('2026-12-22',20),updatedAt:20,updatedBy:'mac'},
+    todo:{value:tasks('电脑',['mac'],20),updatedAt:20,updatedBy:'mac'}
+  }}
+  const set=vi.fn()
+  firestoreMock.runTransaction.mockImplementation(async (_db,cb)=>cb({get:async()=>({exists:()=>true,data:()=>({suite:remote})}),set}))
+  const {result,unmount}=renderHook(()=>{
+    const [state,setState]=useState({...createInitialState(),stageProjects:[{...row,taskEnd:'2026-12-11'}]} as AppState)
+    return {state,sync:useSuiteSync(state,setState)}
+  })
+  try{
+    await waitFor(()=>expect(result.current.sync.status).toBe('synced'))
+    const sent=set.mock.calls[0][1].suite.apps
+    expect(sent.dashboard.value.stageProjects[0].taskEnd).toBe('2026-12-22')
+    expect(result.current.state.stageProjects[0].taskEnd).toBe('2026-12-22')
+    expect(todoWorkspace(sent.todo.value).boards[0].tasks[0].title).toBe('电脑')
+    expect(todoWorkspace(sent.todo.value).boards[0].projectLinks).toHaveLength(2)
+    expect((await readTodoIssues())[0].local).toBe('平板')
+    expect((await readConflicts()).find(c=>c.key==='s')?.local?.taskEnd).toBe('2026-12-11')
+  }finally{unmount()}
 })
 
 test('skips cache and keeps rapid server edits before React renders', async () => {

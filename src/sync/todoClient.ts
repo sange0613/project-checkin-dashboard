@@ -1,5 +1,6 @@
 import { latestTodoTimestamp, mergeTodoSync, normalizeTodoSync, reconcileTodoSync, todoWorkspace, TODO_SYNC_KEY, type TodoWorkspace, type TodoSync } from './todoSync'
 import { cleanSyncCode, deriveSuiteDocumentId } from './suiteSyncModel'
+import { acknowledgeTodos, advanceTodoBase, noteTodoChanges, protectTodos, todoPending } from './todoGuard'
 
 type Adapter = {
   read: () => TodoWorkspace
@@ -70,12 +71,14 @@ export async function startTodoSync(api: Adapter) {
         const data = snapshot.exists() ? snapshot.data() : {}
         const suite = data.suite && typeof data.suite === 'object' ? data.suite : { version: 1, apps: {} }
         const remote = suite.apps?.todo
-        const next = mergeTodoSync(remote?.value, pending)
+        const next = await protectTodos(remote?.value, pending)
         transaction.set(active.document, { ...data, suite: { ...suite, version: 1, apps: { ...suite.apps, todo: { value: next, updatedAt: Math.max(Date.now(), remote?.updatedAt + 1 || 0), updatedBy: device } } }, updatedAt: serverTimestamp() })
         return next
       })
       if (token !== generation) return
-      sync = mergeTodoSync(sync, merged); save(); paint()
+      if(revision===currentRevision){
+        sync = mergeTodoSync(sync, merged); save(); acknowledgeTodos(pending); paint()
+      }else advanceTodoBase(pending,merged)
       retryDelay = 5000
       needsPush = revision !== currentRevision || JSON.stringify(sync.fields) !== JSON.stringify(merged.fields)
       api.status(needsPush ? '有修改待上传' : '已同步')
@@ -90,8 +93,10 @@ export async function startTodoSync(api: Adapter) {
     const next = api.read()
     const base = mergeTodoSync(sync, readSync())
     const changed = normalizeTodoSync(reconcileTodoSync(base, visible, next, { updatedAt: Math.max(Date.now(), latestTodoTimestamp(base) + 1), updatedBy: device }))
+    if (JSON.stringify(changed.fields) === JSON.stringify(base.fields)) { visible=next; sync = base; paint(); return }
+    try{noteTodoChanges(base,changed,visible)}
+    catch{api.status('无法保存同步前记录，请先导出待办备份');return}
     visible = next
-    if (JSON.stringify(changed.fields) === JSON.stringify(base.fields)) { sync = base; paint(); return }
     sync = changed
     revision++; save(); paint(); schedule()
   })
@@ -152,6 +157,7 @@ export async function startTodoSync(api: Adapter) {
       unsubscribe = onSnapshot(document, snapshot => {
         if (token !== generation || snapshot.metadata?.fromCache || snapshot.metadata?.hasPendingWrites || !snapshot.exists()) return
         const remote = normalizeTodoSync(snapshot.data().suite?.apps?.todo?.value)
+        if(todoPending()||uploading){schedule();return}
         sync = mergeTodoSync(sync, remote); save(); paint()
         if (JSON.stringify(sync.fields) !== JSON.stringify(remote.fields)) schedule()
         else if (!uploading && !needsPush) api.status('已同步')

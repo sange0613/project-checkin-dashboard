@@ -326,6 +326,29 @@ export function mergeSyncStates(left: SyncState, right: SyncState): SyncState {
  * edit look older, while leaving untouched stale values unable to overwrite
  * another device.
  */
+type Schedule = SyncState['stageProjects'][number]
+export function mergeScheduleFields(base:Schedule, local:Schedule, remote:Schedule) {
+  const result = { ...remote }
+  const conflicts = new Set<keyof Schedule>()
+  const keys = new Set([...Object.keys(base), ...Object.keys(local)] as (keyof Schedule)[])
+  for (const key of keys) {
+    if (['id','updatedAt','updatedBy','modifiedAt'].includes(key) || base[key] === local[key] || local[key] === remote[key]) continue
+    if (remote[key] !== base[key]) { conflicts.add(key); continue }
+    if (Object.hasOwn(local,key)) Object.assign(result,{[key]:local[key]})
+    else delete result[key]
+  }
+  for (const [start,end] of [['taskStart','taskEnd'],['designStart','designEnd']] as const) {
+    if (result[start] && result[end] && result[start] > result[end]) {
+      result[start]=remote[start]
+      result[end]=remote[end]
+      conflicts.add(start)
+      conflicts.add(end)
+    }
+  }
+  if (local.modifiedAt && local.modifiedAt > (remote.modifiedAt || '')) result.modifiedAt=local.modifiedAt
+  return {result, conflicts:[...conflicts]}
+}
+
 export function rebaseLocalSyncChanges(
   baseValue: SyncState,
   localValue: SyncState,
@@ -354,7 +377,7 @@ export function rebaseLocalSyncChanges(
       if (canonicalJson(withoutVersion(previous)) === canonicalJson(withoutVersion(entity))) return entity
       const other = remoteById.get(entity.id)
       if (!other || compareVersion(other, previous) <= 0) return { ...entity, ...changeStamp }
-      // Apply only the local delta to the newer project. Keep each date range atomic.
+      // Apply only the local delta to the newer project.
       const result = { ...other }
       const keys = new Set([...Object.keys(previous), ...Object.keys(entity)] as (keyof T)[])
       const changed = (key: keyof T) => canonicalJson(previous[key]) !== canonicalJson(entity[key])
@@ -390,7 +413,18 @@ export function rebaseLocalSyncChanges(
     checkins: rebaseEntities(base.checkins, local.checkins),
     randomItems: rebaseEntities(base.randomItems, local.randomItems),
     randomResults: rebaseEntities(base.randomResults, local.randomResults),
-    stageProjects: rebaseEntities(base.stageProjects, local.stageProjects, remote.stageProjects),
+    stageProjects: local.stageProjects.flatMap(row=>{
+      const previous=base.stageProjects.find(item=>item.id===row.id)
+      const other=remote.stageProjects.find(item=>item.id===row.id)
+      const removed=remote.tombstones.stageProjects[row.id]
+      // Only an explicit restore based on a known deletion may bring a row back.
+      const known=base.tombstones.stageProjects[row.id]
+      if (!other && removed && (previous || !known || compareVersion(removed,known)>0)) return []
+      if (!previous) return [other ?? {...row,...changeStamp}]
+      if (canonicalJson(withoutVersion(previous))===canonicalJson(withoutVersion(row))) return [other ?? row]
+      const merged=other ? mergeScheduleFields(previous,row,other).result : row
+      return [{...merged,...changeStamp}]
+    }),
     settings,
     tombstones: {
       projects: rebaseTombstones(base.tombstones.projects, local.tombstones.projects),

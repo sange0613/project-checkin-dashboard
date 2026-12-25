@@ -11,6 +11,8 @@ import {
 import type { AppState, SyncState } from '../domain/types'
 import { saveRecovery } from '../storage/recovery'
 import { recordConflicts } from '../storage/syncConflicts'
+import { acknowledgeTodos, advanceTodoBase, archiveTodos, protectTodos, todoPending } from '../sync/todoGuard'
+import { normalizeTodoSync } from '../sync/todoSync'
 import { captureProjectRemovals, captureTodoRemovals } from '../storage/recycleBin'
 import { TOOL_STORAGE_KEYS, readToolValue } from '../sync/toolStorage'
 const ACCEPTED_SYNC_KEY = 'project-suite-dashboard-accepted-v1'
@@ -30,6 +32,20 @@ import {
 // Archived apps stay untouched in the original cloud document via preserveSuiteApps.
 const activeIds = SUITE_APP_IDS.filter(id => id !== 'time' && id !== 'text')
 const activeTools = activeIds.filter(id => id !== 'dashboard')
+async function mergeForUpload(remote:SuiteSyncState,local:SuiteSyncState) {
+  const next=mergeSuiteStates(remote,local)
+  if(local.apps.todo && next.apps.todo){
+    next.apps.todo.value=await protectTodos(remote.apps.todo?.value,normalizeTodoSync(local.apps.todo.value))
+  }
+  return next
+}
+async function protectDashboard(before:AppState,local:SyncState,remote:SyncState,accepted:SyncState) {
+  if (JSON.stringify(local.stageProjects)!==JSON.stringify(remote.stageProjects) &&
+      before.stageProjects.length && !await saveRecovery(before,'排期同步前')) {
+    throw Object.assign(Error('无法保存同步前排期'),{code:'local-storage-full'})
+  }
+  await recordConflicts(accepted,local,remote)
+}
 function activeSuite(raw: unknown) {
   return normalizeSuiteState(raw, activeIds)
 }
@@ -173,6 +189,15 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
     return saved ? normalizeSyncState(saved) : initialDashboardSync
   })
   const acceptedDashboardSyncRef = useRef<SyncState>(initialAcceptedSync)
+  const advanceDuringUpload=useCallback((sent:SuiteSyncState,committed:SuiteSyncState)=>{
+    if(sent.apps.todo&&committed.apps.todo)advanceTodoBase(normalizeTodoSync(sent.apps.todo.value),normalizeTodoSync(committed.apps.todo.value))
+    if(sent.apps.dashboard){
+      const snapshot=normalizeSyncState(sent.apps.dashboard.value)
+      acceptedDashboardSyncRef.current={...acceptedDashboardSyncRef.current,stageProjects:snapshot.stageProjects,
+        tombstones:{...acceptedDashboardSyncRef.current.tombstones,stageProjects:snapshot.tombstones.stageProjects}}
+      saveMetadata(ACCEPTED_SYNC_KEY,acceptedDashboardSyncRef.current)
+    }
+  },[])
   const sessionRef = useRef<SyncSession | null>(null)
   const deviceIdRef = useRef(deviceId)
   const [pendingCount, setPendingCount] = useState(() => {
@@ -231,7 +256,11 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         metaRef.current[id] = { fingerprint: nextFingerprint, updatedAt: payload.updatedAt, updatedBy: payload.updatedBy }
         const storageKey = TOOL_STORAGE_KEYS[id]
         if (metaFingerprint(parseJson(localStorage.getItem(storageKey))) !== nextFingerprint) {
-          if (id === 'todo' && !captureTodoRemovals(parseJson(localStorage.getItem(storageKey)), payload.value)) throw Object.assign(new Error('无法保存待办回收站'), {code:'local-storage-full'})
+          if (id === 'todo'){
+            const before=normalizeTodoSync(parseJson(localStorage.getItem(storageKey)))
+            if(!captureTodoRemovals(before,payload.value))throw Object.assign(new Error('无法保存待办回收站'), {code:'local-storage-full'})
+            void archiveTodos(before).catch(()=>window.dispatchEvent(new Event('recovery-storage-full')))
+          }
           try { localStorage.setItem(storageKey, JSON.stringify(payload.value)) }
           catch {
             window.dispatchEvent(new Event('checkin-storage-error'))
@@ -311,7 +340,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
           const localDashboard = local.apps.dashboard
           const remoteDashboard = remote.apps.dashboard
           if (localDashboard && remoteDashboard) {
-            recordConflicts(acceptedDashboardSyncRef.current, normalizeSyncState(localDashboard.value), normalizeSyncState(remoteDashboard.value))
+            await protectDashboard(stateRef.current,normalizeSyncState(localDashboard.value),normalizeSyncState(remoteDashboard.value),acceptedDashboardSyncRef.current)
             localDashboard.value = rebaseLocalSyncChanges(
               acceptedDashboardSyncRef.current,
               normalizeSyncState(localDashboard.value),
@@ -321,7 +350,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
             localDashboard.updatedAt = Math.max(localDashboard.updatedAt, remoteDashboard.updatedAt + 1)
             localDashboard.updatedBy = deviceIdRef.current
           }
-          const next = mergeSuiteStates(remote, local)
+          const next = await mergeForUpload(remote, local)
           transaction.set(session.document, { suite: preserveSuiteApps(suiteForCloud(next, stateRef.current), rawSuite), updatedAt: serverTimestamp() })
           return next
         })
@@ -329,10 +358,12 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
           // A newer click happened while this transaction was in flight.
           // Never paint the older transaction result over that local state.
           if (localRevisionRef.current !== collectedRevision) {
+            advanceDuringUpload(collected,merged)
             session.pending = true
             return
           }
           applySuite(merged)
+          if(collected.apps.todo)acknowledgeTodos(normalizeTodoSync(collected.apps.todo.value))
           acknowledge(collectedRevision)
           setStatus('synced')
           setMessage('已同步')
@@ -355,7 +386,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         if (!failed && session.pending && !session.disposed) schedulePush()
       }
     }, PUSH_DEBOUNCE_MS)
-  }, [acknowledge, applySuite, collectLocalSuite])
+  }, [acknowledge, advanceDuringUpload, applySuite, collectLocalSuite])
 
   useLayoutEffect(() => {
     const session = sessionRef.current
@@ -445,10 +476,11 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
           }
           const collectedRevision = localRevisionRef.current
           const local = collectLocalSuite()
+          const submitted=local.apps.dashboard?{...local.apps.dashboard}:undefined
           const localDashboard = local.apps.dashboard
           const remoteDashboard = remote.apps.dashboard
           if (localDashboard && remoteDashboard) {
-            recordConflicts(acceptedDashboardSyncRef.current, normalizeSyncState(localDashboard.value), normalizeSyncState(remoteDashboard.value))
+            await protectDashboard(stateRef.current,normalizeSyncState(localDashboard.value),normalizeSyncState(remoteDashboard.value),acceptedDashboardSyncRef.current)
             localDashboard.value = rebaseLocalSyncChanges(
               acceptedDashboardSyncRef.current,
               normalizeSyncState(localDashboard.value),
@@ -458,15 +490,16 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
             localDashboard.updatedAt = Math.max(localDashboard.updatedAt, remoteDashboard.updatedAt + 1)
             localDashboard.updatedBy = deviceIdRef.current
           }
-          const next = mergeSuiteStates(remote, local)
+          const next = await mergeForUpload(remote, local)
           transaction.set(session.document, { suite: preserveSuiteApps(suiteForCloud(next, stateRef.current), rawSuite), updatedAt: serverTimestamp() })
-          return { next, collectedRevision }
+          return { next, collectedRevision, sent:{...local,apps:{...local.apps,dashboard:submitted}} }
         })
         if (disposed) return
         try { localStorage.removeItem(DAILY_CODE_KEY) } catch { /* Legacy code is harmless when retained. */ }
         session.ready = true
         if (localRevisionRef.current === connectionResult.collectedRevision) {
           applySuite(connectionResult.next)
+          if(connectionResult.sent.apps.todo)acknowledgeTodos(normalizeTodoSync(connectionResult.sent.apps.todo.value))
           acknowledge(connectionResult.collectedRevision)
           setStatus('synced')
           setMessage('已同步')
@@ -474,6 +507,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
         } else {
           // The user edited during the initial network request; keep it visible
           // and immediately upload it instead of applying the older response.
+          advanceDuringUpload(connectionResult.sent,connectionResult.next)
           schedulePush()
         }
         retryDelay = 5000
@@ -483,7 +517,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
             if (disposed || snapshot.metadata?.fromCache || snapshot.metadata?.hasPendingWrites || !snapshot.exists()) return
             // Never accept a snapshot while any local edit is still unacknowledged.
             // A time-based guard fails on slow mobile connections.
-            if (localRevisionRef.current !== acceptedRevisionRef.current) {
+            if (localRevisionRef.current !== acceptedRevisionRef.current || todoPending()) {
               schedulePush()
               return
             }
@@ -519,7 +553,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
       if (session.timer) clearTimeout(session.timer)
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [acknowledge, applySuite, collectLocalSuite, connectedCode, connectionAttempt, schedulePush])
+  }, [acknowledge, advanceDuringUpload, applySuite, collectLocalSuite, connectedCode, connectionAttempt, schedulePush])
 
   useEffect(() => {
     const storageToApp = Object.fromEntries(
@@ -636,7 +670,7 @@ export function useSuiteSync(state: AppState, setState: Dispatch<SetStateAction<
       wakeRef.current.last = Date.now()
       const session = sessionRef.current
       if (!session?.ready) { if (status !== 'connecting') setConnectionAttempt(value => value + 1); return }
-      if (session.uploading || localRevisionRef.current !== acceptedRevisionRef.current) { schedulePush(); return }
+      if (session.uploading || localRevisionRef.current !== acceptedRevisionRef.current || todoPending()) { schedulePush(); return }
       const startedAtRevision = appliedRevision.current
       wakeRef.current.busy = true
       try {

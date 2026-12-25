@@ -1,3 +1,4 @@
+import { noteTodoChanges } from '../sync/todoGuard'
 import type { AppState, Project, StageProject } from '../domain/types'
 import { latestTodoTimestamp, normalizeTodoSync, reconcileTodoSync, todoWorkspace, TODO_SYNC_KEY, type TodoBoard, type TodoTask } from '../sync/todoSync'
 
@@ -55,6 +56,7 @@ export function restoreRecycledTodo(entry: RecycleEntry) {
     if (!board.columns.some(column => column.id === entry.task.status)) board.columns.push(structuredClone(entry.board.columns.find(column => column.id === entry.task.status) ?? { id: entry.task.status, label: '恢复事项' }))
     board.tasks.push(structuredClone(entry.task))
     const value = reconcileTodoSync(base, before, after, { updatedAt: Math.max(Date.now(), latestTodoTimestamp(base) + 1), updatedBy: localStorage.getItem('project-suite-device-id-v1') ?? 'recycle-restore' })
+    noteTodoChanges(base,value)
     localStorage.setItem(TODO_SYNC_KEY, JSON.stringify(value))
     window.dispatchEvent(new Event('suite-tools-restored'))
   }

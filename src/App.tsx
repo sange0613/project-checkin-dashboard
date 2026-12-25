@@ -25,6 +25,7 @@ import { RecoveryPanel } from './components/RecoveryPanel'
 import { InstallPanel } from './components/InstallPanel'
 import { saveRecovery } from './storage/recovery'
 import { readConflicts } from './storage/syncConflicts'
+import { readTodoIssues } from './sync/todoGuard'
 import { eligibleRandomItems, readStageEvents, withStageEvent } from './domain/enhancements'
 import { hydrateStageProject } from './domain/projectStages'
 import type { AppState, Project, StageProjectDraft, ViewMode } from './domain/types'
@@ -225,7 +226,7 @@ export default function App() {
     document.addEventListener('visibilitychange', refreshClock)
     const connection = () => setOnline(navigator.onLine)
     const conflicts = () => {
-      void readConflicts().then(entries => { if (active) setConflictCount(entries.length) }).catch(() => {})
+      void Promise.all([readConflicts(),readTodoIssues()]).then(([entries,todos]) => { if (active) setConflictCount(entries.length+todos.length) }).catch(() => {})
     }
     conflicts()
     window.addEventListener('online', connection); window.addEventListener('offline', connection)
