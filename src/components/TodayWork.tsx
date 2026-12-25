@@ -5,7 +5,7 @@ import type { AppState } from '../domain/types'
 import { TODO_SYNC_KEY, TODO_WORKSPACE_KEY, normalizeTodoSync, todoWorkspace, validateTodoWorkspace, type TodoWorkspace } from '../sync/todoSync'
 import './todayWork.css'
 
-function readTasks() {
+export function readTasks() {
   try {
     const raw = localStorage.getItem(TODO_SYNC_KEY)
     if (raw) return todoWorkspace(normalizeTodoSync(JSON.parse(raw)))

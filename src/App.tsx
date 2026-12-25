@@ -5,6 +5,7 @@ import { ProjectDialog } from './components/ProjectDialog'
 import { ProjectGrid } from './components/ProjectGrid'
 import { CheckinCategories, CheckinCategoryManager, checkinCategories, checkinCategoryKey, type CategoryFilter, type CheckinCategory } from './components/CheckinCategories'
 import { TodayWork } from './components/TodayWork'
+import { ProjectActions } from './components/ProjectActions'
 import { HabitBoard } from './components/HabitBoard'
 import { DailyRandomPanel } from './components/DailyRandomPanel'
 import { NotDoingList } from './components/NotDoingList'
@@ -50,7 +51,21 @@ const integratedTools = [
 
 type IntegratedToolId = typeof integratedTools[number]['id']
 
+function hasOpenProjectEditor(){
+  const frames=document.querySelectorAll<HTMLIFrameElement>('iframe[title="待办看板"],iframe[title="项目流程管理"]')
+  for(const frame of frames){
+    const doc=frame.contentDocument
+    if(doc?.querySelector('dialog[open], #detail [data-inline-editor]') ||
+      doc?.querySelector<HTMLIFrameElement>('#drawingFrame:not([hidden])')?.contentDocument?.querySelector('dialog[open]')){
+      window.alert('请先保存或取消正在编辑的内容。')
+      return true
+    }
+  }
+  return false
+}
+
 type IntegratedToolWorkspaceProps = {
+  flowHash?: string
   inline?: boolean
   activeToolId: IntegratedToolId
   loadedToolIds: IntegratedToolId[]
@@ -61,7 +76,7 @@ type IntegratedToolWorkspaceProps = {
   onClose: () => void
 }
 
-function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose, inline }: IntegratedToolWorkspaceProps) {
+function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, syncCode, onSettings, onSelect, onClose, inline, flowHash='' }: IntegratedToolWorkspaceProps) {
   const activeTool = integratedTools.find((tool) => tool.id === activeToolId) ?? integratedTools[0]
   const activeTabRef = useRef<HTMLButtonElement>(null)
   const thoughtsFrameRef = useRef<HTMLIFrameElement>(null)
@@ -133,7 +148,7 @@ function IntegratedToolWorkspace({ activeToolId, loadedToolIds, dataRevision, sy
             <iframe
               key={tool.id}
               className="integrated-frame"
-              src={tool.url}
+              src={tool.id==='flowline' ? tool.url+flowHash : tool.url}
               ref={tool.id === 'thoughts' ? thoughtsFrameRef : tool.id === 'flowline' ? flowlineFrameRef : undefined}
               onLoad={tool.id === 'thoughts' || tool.id === 'flowline' ? (event) => {
                 if (tool.id === 'thoughts') setThoughtsExpanded(false)
@@ -241,14 +256,32 @@ export default function App() {
   const today = useMemo(() => new Date(`${currentDay}T12:00:00`), [currentDay])
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
   const [scheduleLocation,setScheduleLocation] = useState<{id:string}>()
-  const taskTarget = useRef<{board:string;id:string}|null>(null)
+  const taskTarget = useRef<{board:string;id:string}|{projectId:string}|null>(null)
+  const [actionRow,setActionRow]=useState('')
+  const [returnRow,setReturnRow]=useState('')
+  const [flowHash,setFlowHash]=useState('')
+  function resetNavigation(){
+    setActionRow('')
+    setReturnRow('')
+    setFlowHash('')
+    taskTarget.current=null
+  }
   function locateSchedule(id:string) {
+    if(hasOpenProjectEditor())return
+    resetNavigation()
     setActiveToolId(null)
     setShowFullDashboard(true)
     setScheduleLocation({id})
   }
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{
+      if(event.origin==='https://sange0613.github.io' && event.data?.type==='flowline:locate' &&
+         event.source && event.source===document.querySelector<HTMLIFrameElement>('iframe[title="项目流程管理"]:not([hidden])')?.contentWindow){
+        const project=todoProjects.find(p=>p.id===event.data.id)
+        if(project?.rowId)locateSchedule(project.rowId)
+        else window.alert('尚未读取到该项目排期，请确认已设置设计阶段并完成同步。')
+        return
+      }
       const target=document.querySelector<HTMLIFrameElement>('iframe[title="待办看板"]')?.contentWindow
       if(!target || event.origin!=='https://sange0613.github.io' || event.source!==target)return
       if(event.data?.type==='liubai-suite:projects-ready' && taskTarget.current){
@@ -653,6 +686,22 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      {actionRow && <ProjectActions rowId={actionRow} state={state} flow={flowline}
+        source={todoProjects.find(item=>item.rowId===actionRow)} revision={suiteSync.toolDataRevision}
+        close={()=>setActionRow('')}
+        open={(target)=>{
+          if(hasOpenProjectEditor())return
+          setReturnRow(actionRow)
+          setActionRow('')
+          if(typeof target==='string'){
+            setFlowHash(new URL(target).hash)
+            openIntegratedTool('flowline')
+          }else{
+            taskTarget.current=target
+            openIntegratedTool('todo')
+          }
+          window.scrollTo(0,0)
+        }} />}
       <header className="topbar">
         <EditableText value={state.title} ariaLabel="页面标题" onSave={(title) => update((current) => ({ ...current, title }))} className="page-title" />
         <nav className="view-switcher" aria-label="时间视图">
@@ -706,13 +755,19 @@ export default function App() {
         )} />}
       {activeToolId ? (
         <IntegratedToolWorkspace
+          flowHash={flowHash}
           activeToolId={activeToolId}
           loadedToolIds={loadedToolIds}
           dataRevision={suiteSync.toolDataRevision}
           syncCode={suiteSync.connectedCode}
           onSettings={openSettings}
           onSelect={openIntegratedTool}
-          onClose={() => setActiveToolId(null)}
+          onClose={() => {
+            if(returnRow)return locateSchedule(returnRow)
+            if(hasOpenProjectEditor())return
+            resetNavigation()
+            setActiveToolId(null)
+          }}
         />
       ) : (
         <>
@@ -763,7 +818,7 @@ export default function App() {
           })).filter(group => group.projects.length > 0)} /></div>
         </div>
 
-        <ProjectStageBoard locate={scheduleLocation}
+        <ProjectStageBoard onActions={setActionRow} locate={scheduleLocation}
           flowline={flowline}
           preferences={state.preferences}
           onLink={bindFlowline}

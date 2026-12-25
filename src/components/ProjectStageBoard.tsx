@@ -17,6 +17,7 @@ import type { SyncSettingValue } from '../domain/types'
 import { EditableText } from './EditableText'
 
 type Props = {
+  onActions?: (rowId:string)=>void
   flowline?: FlowState
   preferences?: Record<string, SyncSettingValue>
   onLink?: (id: string, binding: FlowBinding | null) => void
@@ -101,7 +102,7 @@ function validNodeDates(start:string,end:string){
   return /^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end
 }
 
-const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: { projects: StageDisplay[]; labels: string[]; loading?: boolean }) {
+const ProjectGantt = memo(function ProjectGantt({ projects, labels, onActions, loading }: { projects: StageDisplay[]; labels: string[]; onActions?: Props["onActions"]; loading?: boolean }) {
   const [expanded,setExpanded]=useState<string[]>([])
   const [note,setNote]=useState<{title:string;remark:string}|null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -170,7 +171,7 @@ const ProjectGantt = memo(function ProjectGantt({ projects, labels, loading }: {
             return (
               <div key={project.id}><div className="stage-gantt-row" data-schedule-row={project.id}>
                 <div className="stage-gantt-project" style={{ width: labelWidth }}><i /><span>{project.flowline?.stages.length?<button type="button" className="node-expand" title={project.name} aria-label={`${expanded.includes(project.id)?'▾':'▸'} ${project.name}`} aria-expanded={expanded.includes(project.id)} onClick={()=>setExpanded(ids=>ids.includes(project.id)?ids.filter(id=>id!==project.id):[...ids,project.id])}><strong>{project.name}</strong></button>:<strong>{project.name}</strong>}<small>{displayLabel(project,labels)}{project.flowline&&!project.flowline.scheduled?' · 待排期':''}</small>
-                </span></div>
+                </span>{onActions && <button className="schedule-actions" type="button" aria-label={project.name+' · 项目联动'} onClick={()=>onActions(project.id)}>•••</button>}</div>
                 {taskWidth > 0 && (
                   <div className="gantt-period-track" style={{
                     left: Math.max(labelWidth, Math.min(taskLeft, labelWidth + chartWidth - 218)),
@@ -291,7 +292,7 @@ function scrollToStageSection(section: HTMLElement | null) {
   section?.scrollIntoView?.({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
 }
 
-export function ProjectStageBoard({ locate, title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
+export function ProjectStageBoard({ onActions, locate, title, labels, projects, onTitleChange, onLabelsChange, onCreate, onUpdate, onDelete, onStageChange, filterRequest, flowline=emptyFlowline, preferences={}, onLink }: Props) {
   const pendingLocation = useRef<typeof locate>(locate)
   useEffect(() => {
     if (!locate) return
@@ -413,7 +414,7 @@ export function ProjectStageBoard({ locate, title, labels, projects, onTitleChan
         <div><span>平均进度</span><strong>{average}<i>%</i></strong><small>全部项目</small></div>
       </div>
 
-      <ProjectGantt projects={visibleProjects} labels={labels} loading={flowline.loading} />
+      <ProjectGantt onActions={onActions} projects={visibleProjects} labels={labels} loading={flowline.loading} />
 
       <div id="stage-project-details" ref={detailsRef} hidden={!detailsOpen}>
       <div className="stage-overview">

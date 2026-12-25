@@ -1,0 +1,11 @@
+.stage-gantt-project .schedule-actions{margin-left:auto;flex:none;padding:0;width:30px;height:32px;letter-spacing:1px;font-size:10px;cursor:pointer;color:inherit;background:transparent;border:0;border-radius:7px}
+.schedule-work-dialog{padding:20px;border:1px solid #8884;border-radius:18px;color:#222;background:#fff;width:min(420px,92vw);max-height:80dvh;overflow:auto;overflow-wrap:anywhere}
+[data-theme=dark] .schedule-work-dialog{background:#222220;color:#eee}
+.schedule-work-dialog::backdrop{background:#0006}
+.schedule-work-dialog header,.schedule-work-dialog button{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.schedule-work-dialog button{background:none;color:inherit;border:0;border-radius:8px;min-height:42px;padding:8px;font:inherit;text-align:left;cursor:pointer;width:100%}
+.schedule-work-dialog header button{width:38px;font-size:21px}
+.schedule-work-dialog button:hover,.stage-gantt-project .schedule-actions:hover{background:#8882}
+.schedule-work-dialog p,.schedule-work-dialog small,.schedule-work-dialog h3{font-size:13px;opacity:.74}
+.schedule-work-dialog small{margin-left:auto}
+.schedule-work-dialog h3{padding-top:16px;border-top:1px solid #8884}
